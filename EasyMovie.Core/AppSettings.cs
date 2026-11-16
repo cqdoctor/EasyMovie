@@ -140,13 +140,6 @@ public static class AppSettings
         }
     }
 
-    /// <summary>是否记住上次进度（关闭时）。</summary>
-    public static bool PlayerRememberPosition
-    {
-        get => _current.PlayerRememberPosition;
-        set { _current.PlayerRememberPosition = value; Save(); }
-    }
-
     public static string AiProvider
     {
         get => _current.AiProvider;
@@ -326,11 +319,10 @@ public static class AppSettings
         public int BackupIntervalDays { get; set; } = 7;
         public int MaxBackupCount { get; set; } = 10;
 
-        // 播放器偏好（后加字段，缺省值即旧行为：80 / 1.0x / fit / 记住进度）
+        // 播放器偏好（后加字段，缺省值即旧行为：80 / 1.0x / fit）
         public int PlayerVolume { get; set; } = 80;
         public int PlayerRateIndex { get; set; } = 2;
         public string PlayerAspectMode { get; set; } = "fit";
-        public bool PlayerRememberPosition { get; set; } = true;
         public string AiProvider { get; set; } = "";
         public string? AiApiKey { get; set; }
         public string AiApiEndpoint { get; set; } = "https://api.openai.com/v1";

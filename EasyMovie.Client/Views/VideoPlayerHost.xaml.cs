@@ -23,7 +23,10 @@ namespace EasyMovie.Client.Views;
 
 public partial class VideoPlayerHost : UserControl
 {
-    private static LibVLC? _libVLC;
+    // LibVLC 原生核心由 LibVlcProvider 统一持有（引用计数），本实例只持有一份「租约」：
+    // 播放开始时取得、播放结束/卸载时释放。核心本身在最后一个使用者释放后才销毁，
+    // 因此多个 VideoPlayerHost 实例、以及播放中切换解码器都不会互相踩踏或泄漏。
+    private LibVlcProvider.LibVlcLease? _vlcLease;
     private MediaPlayer? _mediaPlayer;
     private Movie? _movie;
     private bool _isSeeking;
@@ -402,39 +405,41 @@ public partial class VideoPlayerHost : UserControl
     /// <summary>
     /// 懒加载 LibVLC 核心（Core.Initialize + new LibVLC）。仅在用户真正打开影片时调用，
     /// 避免启动期同步构造 VideoPlayerHost 时把"加载 VLC 原生模块"这数十秒重活卡在 UI 线程、
-    /// 拖垮启动闪屏。幂等：已初始化则直接返回。
+    /// 拖垮启动闪屏。幂等：已有租约则直接返回同一核心。
     /// </summary>
-    private void EnsureLibVLC()
+    private LibVLC? EnsureLibVLC()
     {
-        if (_libVLC != null) return;
+        if (_vlcLease != null) return _vlcLease.LibVlc;
         try
         {
-            LibVLCSharp.Shared.Core.Initialize();
-            // 解码模式由 DecoderSettings 决定（默认 Hardware=d3d11va + direct3d11 输出，
-            // 既流畅又避开了 DXVA2 的白块/马赛克；遇个别 GPU 异常可切到 Software 纯软解）。
-            _libVLC = new LibVLC(DecoderSettings.ToLibVlcOptions());
+            _vlcLease = LibVlcProvider.Acquire();
+            return _vlcLease.LibVlc;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "LibVLC 懒加载初始化失败");
+            return null;
         }
     }
 
     private void StartPlayback()
     {
         if (_movie == null) return;
-        EnsureLibVLC();
-        if (_libVLC == null) return;
 
         Focus();
         EnsureOverlay();
+        // 先释放上一次播放（含其租约），再按当前解码配置取核心：
+        // 若刚在播放中切换过解码器，旧核心已退场，这里拿到的是按新模式新建的核心；
+        // 旧核心的 MediaPlayer 已在上一步销毁，其租约释放后原生实例由引用计数回收。
         CleanupInner();
+        var lib = EnsureLibVLC();
+        if (lib == null) return;
         ClearThumbnails();
         GenerateThumbnails();
 
         try
         {
-            _mediaPlayer = new MediaPlayer(_libVLC);
+            _mediaPlayer = new MediaPlayer(lib);
             VideoView.MediaPlayer = _mediaPlayer;
             // 应用跨电影记忆的偏好
             _aspectMode = _lastAspectMode;
@@ -443,7 +448,7 @@ public partial class VideoPlayerHost : UserControl
             try { _mediaPlayer.Volume = _lastVolume; } catch { }
             _overlay?.SetVolumeDisplay(_lastVolume);
             _overlay?.SetAspectDisplay(AspectModeShortLabel(_aspectMode));
-            var media = new Media(_libVLC, new Uri(_movie.FilePath!));
+            var media = new Media(lib, new Uri(_movie.FilePath!));
             ApplyExternalSubtitle(media);
 
             // 续播：用 :start-time 跳到记录处附近最近关键帧（稳定、不会像精确 seek 那样产生花屏）。
@@ -576,12 +581,12 @@ public partial class VideoPlayerHost : UserControl
 
     public void ResumeFromStart()
     {
-        if (_movie == null || _mediaPlayer == null || _libVLC == null) return;
+        if (_movie == null || _mediaPlayer == null || _vlcLease == null) return;
         _overlay?.HideResume();
         _movie.PlaybackPosition = 0;
         SavePositionToDb(0);
         // 从头播：用不含 :start-time 的新媒体，避免仍跳到旧进度
-        var fresh = new Media(_libVLC, new Uri(_movie.FilePath!));
+        var fresh = new Media(_vlcLease.LibVlc, new Uri(_movie.FilePath!));
         ApplyExternalSubtitle(fresh);
         _mediaPlayer.Media = fresh;
             _mediaPlayer.Play();
@@ -605,22 +610,14 @@ public partial class VideoPlayerHost : UserControl
         public void RequestInfoPanel() => ShowInfoPanel();
         public void RequestShortcutsPanel() => _overlay?.ShowShortcuts(GetShortcuts());
 
-        /// <summary>切换解码模式：写入设置并使缓存的 static LibVLC 失效，下次打开视频时按新模式重建。
-        /// 同时释放旧的 LibVLC 原生实例（插件模块/GPU 上下文），避免每次切换解码模式都泄漏一份 VLC 核心。
-        /// 仅当当前没有正在播放的 MediaPlayer 时才 Dispose：否则 Dispose 正在被其引用的 LibVLC 会让播放中的视频崩溃；
-        /// 播放中切换则仅置空，旧实例随本次播放结束（CleanupInner）一并回收。</summary>
+        /// <summary>切换解码模式：写入设置并让当前 LibVLC 核心「退场」，下次播放按新模式重建。
+        /// 这里绝不直接 Dispose 核心：正在播放的 MediaPlayer（可能来自本实例或其它 VideoPlayerHost）
+        /// 仍引用它，销毁会让播放崩溃。旧核心由 LibVlcProvider 的引用计数在最后一个使用者释放后回收，
+        /// 因此播放中切换既不中断当前播放，也不会再泄漏一份原生 VLC 核心。</summary>
         public void RequestSetDecoder(DecoderSettings.Mode mode)
         {
             DecoderSettings.Set(mode);
-            if (_mediaPlayer == null && _libVLC != null)
-            {
-                try { _libVLC.Dispose(); } catch { }
-                _libVLC = null;
-            }
-            else
-            {
-                _libVLC = null;
-            }
+            LibVlcProvider.InvalidateCurrent();
         }
 
         /// <summary>供覆盖窗口转发键盘事件（覆盖窗口获得焦点时也能响应快捷键）。</summary>
@@ -710,6 +707,10 @@ public partial class VideoPlayerHost : UserControl
         _mediaPlayer?.Stop();
         _mediaPlayer?.Dispose();
         _mediaPlayer = null;
+        // 释放本实例的租约。若核心已因「播放中切换解码器」退场，这可能是最后一个使用者，
+        // 原生实例在此刻销毁；否则核心保留给后续播放复用（不算泄漏）。
+        _vlcLease?.Dispose();
+        _vlcLease = null;
     }
 
     public void Close()
@@ -1290,15 +1291,25 @@ public partial class VideoPlayerHost : UserControl
 
     public void GenerateThumbnails()
     {
-        if (_movie?.FilePath == null || _libVLC == null) return;
+        if (_movie?.FilePath == null) return;
         var movieId = _movie.Id;
         if (_genMovieId == movieId) return;   // 已在同一影片上生成，避免重复
         _genMovieId = movieId;
         var expected = movieId;
         var filePath = _movie.FilePath;
-        var lib = _libVLC;
         _ = Task.Run(() =>
         {
+            // 抽帧任务独立持有一份核心租约：即便主播放器中途切换解码或关闭，
+            // 该任务仍能安全用完自己的核心，结束后归还——不会出现「释放后访问」。
+            LibVlcProvider.LibVlcLease lease;
+            try { lease = LibVlcProvider.Acquire(); }
+            catch (Exception ex)
+            {
+                // 核心建不出来只影响缩略图条，属可接受降级
+                Log.Warning(ex, "生成缩略图失败：LibVLC 核心不可用");
+                return;
+            }
+            var lib = lease.LibVlc;
             // 独立的后台 MediaPlayer 若不做任何视频输出绑定，LibVLC 在 Windows 上会弹出原生视频窗口
             // （正是用户反馈的“点击播放弹出一个大窗口”）。给它一个不可见的 1x1 宿主窗口句柄承载
             // 输出即可——窗口不可见，但 vout 照常解码，TakeSnapshot 仍能取到真实帧。
@@ -1326,7 +1337,9 @@ public partial class VideoPlayerHost : UserControl
 
             try
             {
-                var thumbDir = Path.Combine(Path.GetTempPath(), "EasyMovieThumbs", movieId.ToString());
+                // 落到应用缓存目录（%LOCALAPPDATA%\EasyMovie\thumbnails），由 ThumbnailCache 做有界淘汰；
+                // 不再写 %TEMP% 且永不清理。每次生成用独立会话目录，互不覆盖。
+                var thumbDir = EasyMovie.Client.Helpers.ThumbnailCache.CreateSessionDir(movieId);
                 Directory.CreateDirectory(thumbDir);
                 using var media = new Media(lib, filePath, FromType.FromPath);
                 media.AddOption(":avcodec-hw=none");   // 后台抽帧用软解，不抢主播放器硬件解码
@@ -1365,6 +1378,7 @@ public partial class VideoPlayerHost : UserControl
                     // 关闭离屏窗口失败 = 残留一个 1×1 隐藏窗口，不影响功能
                     try { Application.Current?.Dispatcher.Invoke(() => host.Close()); } catch { }
                 }
+                lease.Dispose();   // 归还核心租约（任务结束即释放，不依赖主播放器生命周期）
             }
         });
     }

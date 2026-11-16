@@ -7,7 +7,7 @@ namespace EasyMovie.Tests.Core.Tests;
 
 /// <summary>
 /// 写入侧护栏（C 第一期）的纯函数契约：
-///   IsPlausibleYear —— 0 视为未知（合法）；合法区间 1888..当前年+1；其余判脏。
+///   IsPlausibleYear —— 0 视为未知（合法）；合法区间 1888..当前年+5；其余判脏。
 ///   SanitizeTitle   —— 剥发布标签；清洗为空时回退原值（绝不写空标题）。
 /// </summary>
 public class MovieFieldSanitizerTests
@@ -24,12 +24,13 @@ public class MovieFieldSanitizerTests
     }
 
     [Fact]
-    public void IsPlausibleYear_CurrentYearPlusOne_IsValid_PlusTwoIsNot()
+    public void IsPlausibleYear_UpperBound_IsCurrentYearPlusFive()
     {
         var current = DateTime.Now.Year;
         MovieFieldSanitizer.IsPlausibleYear(current).Should().BeTrue();
         MovieFieldSanitizer.IsPlausibleYear(current + 1).Should().BeTrue();   // 待映影片
-        MovieFieldSanitizer.IsPlausibleYear(current + 2).Should().BeFalse();
+        MovieFieldSanitizer.IsPlausibleYear(current + 5).Should().BeTrue();   // 已定档远期影片（上限）
+        MovieFieldSanitizer.IsPlausibleYear(current + 6).Should().BeFalse();
     }
 
     [Theory]

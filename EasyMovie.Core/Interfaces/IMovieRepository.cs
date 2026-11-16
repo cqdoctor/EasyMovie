@@ -26,7 +26,8 @@ public interface IMovieRepository
     Task<List<Movie>> SearchAsync(string? keyword, int? categoryId, List<int>? tagIds,
         int? yearFrom, int? yearTo, int? ratingMin, int? ratingMax, WatchStatus? status,
         List<string>? countries, List<string>? languages, int? runtimeMin, int? runtimeMax, List<string>? directors,
-        string? sortBy, bool sortDesc, int skip, int take, bool? isFavorite = null);
+        string? sortBy, bool sortDesc, int skip, int take, bool? isFavorite = null,
+        bool includePosterData = true);
     Task<int> CountAsync(string? keyword, int? categoryId, List<int>? tagIds,
         int? yearFrom, int? yearTo, int? ratingMin, int? ratingMax, WatchStatus? status,
         List<string>? countries, List<string>? languages, int? runtimeMin, int? runtimeMax, List<string>? directors,

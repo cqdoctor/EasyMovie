@@ -609,4 +609,53 @@ public class MovieRepositoryTests
     }
 
     #endregion
+
+    #region 轻量搜索（includePosterData:false）不加载大 BLOB
+
+    /// <summary>
+    /// 批量"获取信息"路径的核心前提：故意不读 PosterData。
+    /// 1000 部 × 86KB 的大 BLOB 一旦整实体加载就是 ~86MB 常驻内存，而且会在批处理期间被 EF 跟踪。
+    /// 这里固化契约：轻量模式返回的行 PosterData 必须为 null，其余列照常可用；
+    /// 默认模式必须保持旧行为（PosterData 可读到），避免为了省内存把正常海报显示改坏。
+    /// </summary>
+    [Fact]
+    public async Task SearchAsync_WithoutPosterData_ReturnsRowsWithNullBlob_AndDefaultStillLoadsIt()
+    {
+        // Arrange
+        const string dbName = nameof(SearchAsync_WithoutPosterData_ReturnsRowsWithNullBlob_AndDefaultStillLoadsIt);
+        using var context = CreateInMemoryContext(dbName);
+        var repo = new MovieRepository(context);
+
+        var movie = CreateTestMovie("带海报的电影");
+        movie.PosterData = new byte[] { 1, 2, 3, 4, 5 };
+        movie.PosterUrl = "https://example.com/p.jpg";
+        movie.CategoryId = null;
+        await repo.AddAsync(movie);
+        context.ChangeTracker.Clear();
+
+        // Act 1：轻量模式（批量取数用）
+        var light = await repo.SearchAsync(null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, false, 0, 10, includePosterData: false);
+
+        // Act 2：默认模式（列表/详情用），不传该参数
+        var full = await repo.SearchAsync(null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, false, 0, 10);
+
+        // Assert：轻量模式只少了 BLOB，其它字段完整
+        light.Should().HaveCount(1);
+        light[0].PosterData.Should().BeNull("批量路径绝不能把 86KB 级 BLOB 拉进内存");
+        light[0].Title.Should().Be("带海报的电影");
+        light[0].PosterUrl.Should().Be("https://example.com/p.jpg");
+        light[0].Year.Should().Be(2024);
+
+        // Assert：默认行为不变
+        full.Should().HaveCount(1);
+        full[0].PosterData.Should().NotBeNull();
+        full[0].PosterData!.Should().HaveCount(5);
+
+        // Assert：轻量查询不应把实体留在跟踪器里（AsNoTracking）
+        context.ChangeTracker.Entries<Movie>().Should().BeEmpty();
+    }
+
+    #endregion
 }

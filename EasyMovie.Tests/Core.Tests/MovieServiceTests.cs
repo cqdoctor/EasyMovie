@@ -78,6 +78,37 @@ public class MovieServiceTests
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.AddAsync(movie));
     }
 
+    // 年份口径已收敛到 MovieFieldSanitizer.IsPlausibleYear（1888..当前年+5，0=未知）
+    [Theory]
+    [InlineData(0)]      // 未知
+    [InlineData(1888)]   // 下边界
+    public async Task AddAsync_ShouldAccept_PlausibleYears(int year)
+    {
+        var (_, service) = CreateService(nameof(AddAsync_ShouldAccept_PlausibleYears) + year);
+        var result = await service.AddAsync(new Movie { Title = "边界年份", Year = year });
+        result.Year.Should().Be(year);
+    }
+
+    [Fact]
+    public async Task AddAsync_ShouldAccept_CurrentYearPlusFive()
+    {
+        var (_, service) = CreateService(nameof(AddAsync_ShouldAccept_CurrentYearPlusFive));
+        var year = DateTime.Now.Year + 5;
+
+        var result = await service.AddAsync(new Movie { Title = "已定档影片", Year = year });
+
+        result.Year.Should().Be(year);
+    }
+
+    [Fact]
+    public async Task AddAsync_ShouldThrow_WhenYearExceedsCurrentYearPlusFive()
+    {
+        var (_, service) = CreateService(nameof(AddAsync_ShouldThrow_WhenYearExceedsCurrentYearPlusFive));
+        var movie = new Movie { Title = "远期电影", Year = DateTime.Now.Year + 6 };
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.AddAsync(movie));
+    }
+
     #endregion
 
     #region UpdateAsync Tests

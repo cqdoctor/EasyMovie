@@ -1364,7 +1364,11 @@ public partial class MovieListView : UserControl
                     }
                 }
 
-                if (updated) { await _movieService.UpdateAsync(m); _mainWindow?.ShowMovieDetail(m); await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); _mainWindow?.SetStatus("✅ 已更新(" + source + "): " + m.Title); }
+                if (updated) { await _movieService.UpdateAsync(m);
+                    // UpdateAsync 会把含 PosterData 的实体挂到 View 长期存活的 _context 上；
+                    // 单部抓取完成后立即清空跟踪，避免海报常驻内存（与批量路径一致）。
+                    _context.ChangeTracker.Clear();
+                    _mainWindow?.ShowMovieDetail(m); await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); _mainWindow?.SetStatus("✅ 已更新(" + source + "): " + m.Title); }
                 else if (!wasIncomplete) _mainWindow?.SetStatus("ℹ️ 无需更新: " + m.Title);
             }
             catch (OperationCanceledException) { _mainWindow?.SetStatus("❌ 搜索超时（60秒），请检查网络或代理设置", false); await Task.Delay(3000); }
@@ -1391,7 +1395,7 @@ public partial class MovieListView : UserControl
         var (keyword, categoryId, status) = GetFilterValues();
         var sortInfo = GetSortInfo();
         var year = GetYearFilter();
-        var (all, _) = await _movieService.SearchAsync(keyword, categoryId, null, year, year, null, null, status, null, null, null, null, null, sortInfo.sortBy, sortInfo.sortDesc, 1, 1000);
+        var (all, _) = await _movieService.SearchAsync(keyword, categoryId, null, year, year, null, null, status, null, null, null, null, null, sortInfo.sortBy, sortInfo.sortDesc, 1, 1000, includePosterData: false);
         var needFetch = all.Where(m => string.IsNullOrEmpty(m.Director) || !m.CategoryId.HasValue || string.IsNullOrEmpty(m.Country) || string.IsNullOrEmpty(m.PosterUrl)).ToList();
         if (needFetch.Count == 0) { AppMessageBox.ShowInfo("所有电影已有信息"); return; }
 
@@ -1558,28 +1562,27 @@ public partial class MovieListView : UserControl
         if (updatedMovies.Count > 0)
         {
             _mainWindow?.SetStatus($"正在保存 {updatedMovies.Count} 部电影...", true);
-            using var ctx = DbHelper.CreateContext();
+
+            // 落库前再清洗一次（与旧实现逐字段一致，幂等）；海报缓存是「写文件」，与数据库无关
             foreach (var movie in updatedMovies)
             {
-                var dbMovie = await ctx.Movies.FindAsync(movie.Id);
-                if (dbMovie != null)
-                {
-                    dbMovie.Director = MovieCreditCleaner.CleanDirector(movie.Director);
-                    dbMovie.Cast = TextCleaner.StripHtml(movie.Cast);
-                    dbMovie.Country = TextCleaner.StripHtml(movie.Country);
-                    dbMovie.Language = movie.Language;
-                    dbMovie.Synopsis = TextCleaner.StripHtml(movie.Synopsis);
-                    dbMovie.PosterUrl = movie.PosterUrl;
-                    dbMovie.PosterData = movie.PosterData;
-                    if (movie.PosterData != null) EasyMovie.Client.Helpers.PosterCache.Save(dbMovie.Id, movie.PosterData);
-                    dbMovie.Runtime = movie.Runtime;
-                    dbMovie.Year = movie.Year;
-                    dbMovie.DoubanId = movie.DoubanId;
-                    dbMovie.TmdbId = movie.TmdbId;
-                    dbMovie.CategoryId = movie.CategoryId;
-                }
+                movie.Director = MovieCreditCleaner.CleanDirector(movie.Director);
+                movie.Cast = TextCleaner.StripHtml(movie.Cast);
+                movie.Country = TextCleaner.StripHtml(movie.Country);
+                movie.Synopsis = TextCleaner.StripHtml(movie.Synopsis);
+                if (movie.PosterData != null)
+                    EasyMovie.Client.Helpers.PosterCache.Save(movie.Id, movie.PosterData);
             }
-            await ctx.SaveChangesAsync();
+
+            // 分批写入：每批一次事务 + 立即清空跟踪，避免逐部 FindAsync（N+1）与长事务独占写锁
+            using var ctx = DbHelper.CreateContext();
+            await MovieBatchUpdater.SaveFetchedAsync(
+                ctx,
+                updatedMovies,
+                MovieBatchUpdater.DefaultBatchSize,
+                (doneInSave, totalToSave) =>
+                    _mainWindow?.Dispatcher.BeginInvoke(() =>
+                        _mainWindow?.SetStatus($"正在保存 {doneInSave}/{totalToSave} 部电影...", true)));
         }
 
         _mainWindow?.SetStatus(quotaSkipped > 0

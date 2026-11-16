@@ -109,14 +109,13 @@ public class MovieRepository : IMovieRepository
         string? keyword, int? categoryId, List<int>? tagIds,
         int? yearFrom, int? yearTo, int? ratingMin, int? ratingMax, WatchStatus? status,
         List<string>? countries, List<string>? languages, int? runtimeMin, int? runtimeMax, List<string>? directors,
-        string? sortBy, bool sortDesc, int skip, int take, bool? isFavorite = null)
+        string? sortBy, bool sortDesc, int skip, int take, bool? isFavorite = null,
+        bool includePosterData = true)
     {
+        // 不带 Include：筛选/排序只需要标量列。Include 放到最后按需追加，
+        // 避免批量场景（批量获取信息一次取上千部）把 PosterData 大 BLOB 与导航表一起物化进内存。
         var query = _context.Movies
             .AsNoTracking()
-            .Include(m => m.Category)
-            .Include(m => m.MovieTags)
-                .ThenInclude(mt => mt.Tag)
-            .AsSplitQuery()
             .AsQueryable();
 
         // 关键词搜索（片名、导演、演员、拼音索引）
@@ -203,7 +202,44 @@ public class MovieRepository : IMovieRepository
                 : query.OrderBy(m => m.CreatedAt)
         };
 
-        return await query.Skip(skip).Take(take).ToListAsync();
+        var page = query.Skip(skip).Take(take);
+
+        if (includePosterData)
+        {
+            return await page
+                .Include(m => m.Category)
+                .Include(m => m.MovieTags)
+                    .ThenInclude(mt => mt.Tag)
+                .AsSplitQuery()
+                .ToListAsync();
+        }
+
+        // 轻量模式：只取批量抓取实际需要的列，PosterData（实测占库 99%+）与导航属性一律不读。
+        // 调用方需要海报时按 Id 单独取（PosterCache / 单行查询）。
+        return await page.Select(m => new Movie
+        {
+            Id = m.Id,
+            Title = m.Title,
+            OriginalTitle = m.OriginalTitle,
+            Year = m.Year,
+            Director = m.Director,
+            Cast = m.Cast,
+            Country = m.Country,
+            Language = m.Language,
+            Synopsis = m.Synopsis,
+            PosterUrl = m.PosterUrl,
+            Runtime = m.Runtime,
+            DoubanId = m.DoubanId,
+            TmdbId = m.TmdbId,
+            CategoryId = m.CategoryId,
+            Rating = m.Rating,
+            WatchStatus = m.WatchStatus,
+            IsFavorite = m.IsFavorite,
+            FilePath = m.FilePath,
+            SearchIndex = m.SearchIndex,
+            CreatedAt = m.CreatedAt,
+            UpdatedAt = m.UpdatedAt
+        }).ToListAsync();
     }
 
     public async Task<int> CountAsync(

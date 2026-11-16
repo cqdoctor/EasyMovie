@@ -1,4 +1,5 @@
 using EasyMovie.Core.Enums;
+using EasyMovie.Core.Helpers;
 using EasyMovie.Core.Interfaces;
 using EasyMovie.Core.Models;
 
@@ -37,7 +38,8 @@ public class MovieService : IMovieService
         string? keyword, int? categoryId, List<int>? tagIds,
         int? yearFrom, int? yearTo, int? ratingMin, int? ratingMax, WatchStatus? status,
         List<string>? countries, List<string>? languages, int? runtimeMin, int? runtimeMax, List<string>? directors,
-        string? sortBy, bool sortDesc, int page, int pageSize, bool? isFavorite = null)
+        string? sortBy, bool sortDesc, int page, int pageSize, bool? isFavorite = null,
+        bool includePosterData = true)
     {
         var totalCount = await _movieRepo.CountAsync(keyword, categoryId, tagIds,
             yearFrom, yearTo, ratingMin, ratingMax, status, countries, languages, runtimeMin, runtimeMax, directors,
@@ -46,7 +48,7 @@ public class MovieService : IMovieService
         var skip = (page - 1) * pageSize;
         var movies = await _movieRepo.SearchAsync(keyword, categoryId, tagIds,
             yearFrom, yearTo, ratingMin, ratingMax, status, countries, languages, runtimeMin, runtimeMax, directors,
-            sortBy, sortDesc, skip, pageSize, isFavorite);
+            sortBy, sortDesc, skip, pageSize, isFavorite, includePosterData);
 
         return (movies, totalCount);
     }
@@ -56,9 +58,9 @@ public class MovieService : IMovieService
         // 验证必填字段
         if (string.IsNullOrWhiteSpace(movie.Title))
             throw new ArgumentException("电影标题不能为空");
-        if (movie.Year != 0 && movie.Year < 1888)
-            throw new ArgumentOutOfRangeException(nameof(movie.Year), "电影年份不合理");
-        if (movie.Year != 0 && movie.Year > DateTime.Now.Year + 5)
+        // 年份校验收敛到 MovieFieldSanitizer.IsPlausibleYear（1888..当前年+5，0=未知），
+        // 与导入/回写路径共用同一口径，避免两套上限各写一份。
+        if (!MovieFieldSanitizer.IsPlausibleYear(movie.Year))
             throw new ArgumentOutOfRangeException(nameof(movie.Year), "电影年份不合理");
 
         // 自动生成搜索索引
@@ -75,7 +77,7 @@ public class MovieService : IMovieService
         if (string.IsNullOrWhiteSpace(movie.Title))
             throw new ArgumentException("电影标题不能为空");
 
-        if (movie.Year != 0 && (movie.Year < 1888 || movie.Year > DateTime.Now.Year + 5))
+        if (!MovieFieldSanitizer.IsPlausibleYear(movie.Year))
             throw new ArgumentOutOfRangeException(nameof(movie.Year), "电影年份不合理");
 
         // 自动更新搜索索引

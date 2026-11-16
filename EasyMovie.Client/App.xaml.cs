@@ -275,6 +275,8 @@ public partial class App : Application
         catch { }
         // 释放 DI 容器：让单例（FolderWatcherService 等）的 Dispose 真正执行，避免退出路径泄漏。
         try { (Services as IDisposable)?.Dispose(); } catch { }
+        // 回收没有使用者的 LibVLC 原生核心（仍有播放器占用时随进程退出由系统回收）
+        try { LibVlcProvider.ReleaseIdle(); } catch { }
         Log.Information("EasyMovie 退出");
         Log.CloseAndFlush();
         base.OnExit(e);

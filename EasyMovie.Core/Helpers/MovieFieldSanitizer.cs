@@ -17,6 +17,12 @@ public static class MovieFieldSanitizer
     private const int MinYear = 1888;
 
     /// <summary>
+    /// 允许的上限余量（当前年 + N）。保留 5 年，用于容纳已定档/已立项的未来影片；
+    /// 这是全项目唯一口径，<c>MovieService</c> 也复用本方法，不再各写一份。
+    /// </summary>
+    private const int MaxYearOffset = 5;
+
+    /// <summary>
     /// 发布标签正则：与 <c>FileNameParser</c> 原先的私有实现完全一致（本次连同清洗逻辑一并下沉到 Core，
     /// Tools 侧改为调用此处，避免两处漂移）。允许标签内部出现空格或点（如 "H 264"、"DDP 5 1"）。
     /// </summary>
@@ -46,13 +52,13 @@ public static class MovieFieldSanitizer
     private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
 
     /// <summary>
-    /// 年份是否可信。合法区间 <c>1888 .. 当前年+1</c>；<c>0</c> 表示「未知」，同样视为合法
+    /// 年份是否可信。合法区间 <c>1888 .. 当前年+5</c>；<c>0</c> 表示「未知」，同样视为合法
     /// （项目内既有约定：<c>Year == 0</c> 即未知，多处逻辑按此分支）。
     /// </summary>
     public static bool IsPlausibleYear(int year)
     {
         if (year == 0) return true;
-        return year >= MinYear && year <= DateTime.Now.Year + 1;
+        return year >= MinYear && year <= DateTime.Now.Year + MaxYearOffset;
     }
 
     /// <summary>
