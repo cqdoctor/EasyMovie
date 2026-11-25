@@ -174,4 +174,63 @@ public class MovieNarrowUpdateTests
         // 前提校验：海报仍在，说明窄查询没有副作用
         Reload(options, id).PosterData.Should().NotBeNull().And.Equal(Poster);
     }
+
+    /// <summary>
+    /// 回归（2026-11-25 实测定位）：Id ≤ 0 的单列更新必须直接判否，**绝不能"顺手插一行"**。
+    ///
+    /// 真实事故：播放一部不在库里的文件时，播放器用 <c>new Movie { Id = 0 }</c> + Attach 保存播放进度。
+    /// EF Core 对「自增主键仍为 CLR 默认值」的实体执行 Attach 会判定为 <c>Added</c>，
+    /// 于是 SaveChanges 不是"UPDATE 未命中"，而是 **INSERT 一条空白影片行**：
+    /// Title='' / FilePath=NULL / Year=0 / PosterData=NULL，只有 PlaybackPosition 有值。
+    /// 列表默认按 CreatedAt 倒序，这条脏行就排在**电影列表第一位**，表现为"前两项是空白的"。
+    /// 实测产生的脏数据为 Id=309、310（2026-11-13 17:06 一次播放会话）。
+    ///
+    /// 为什么必须用真实 SQLite：InMemory 提供程序不复现该 Attach→Added 语义，
+    /// 上面的 <see cref="SingleColumnUpdates_OnMissingMovie_ShouldReturnFalse_AndNotThrow"/>
+    /// 用 InMemory 跑 Id=-1 是绿的，但真实库里会插行——所以这里单独用文件库锁死。
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task SingleColumnUpdate_WithNonPositiveId_MustNotInsertGhostRow(int badId)
+    {
+        var path = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), $"easymovie_ghost_{Guid.NewGuid():N}.db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<MovieDbContext>()
+                .UseSqlite($"Data Source={path}")
+                .Options;
+
+            int realId;
+            using (var ctx = new MovieDbContext(options))
+            {
+                ctx.Database.EnsureCreated();
+                var movie = new Movie { Title = "真实影片", FilePath = @"D:\m\a.mkv" };
+                ctx.Movies.Add(movie);
+                await ctx.SaveChangesAsync();
+                realId = movie.Id;
+            }
+
+            using (var ctx = new MovieDbContext(options))
+            {
+                var service = new MovieService(new MovieRepository(ctx), new TagRepository(ctx));
+                (await service.SetRatingAsync(badId, 8)).Should().BeFalse();
+                (await service.ToggleFavoriteAsync(badId)).Should().BeFalse();
+                (await service.UpdateNotesAsync(badId, "x")).Should().BeFalse();
+            }
+
+            using (var verify = new MovieDbContext(options))
+            {
+                // 关键断言：行数不能变——多出来的就是空白脏行
+                (await verify.Movies.CountAsync()).Should().Be(1);
+                (await verify.Movies.Select(m => m.Id).ToListAsync()).Should().Equal(realId);
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); } catch { /* 临时库删不掉不影响结论 */ }
+        }
+    }
 }

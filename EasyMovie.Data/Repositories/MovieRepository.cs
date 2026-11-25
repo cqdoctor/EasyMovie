@@ -401,6 +401,12 @@ public class MovieRepository : IMovieRepository
     private async Task<bool> SaveColumnAsync<T>(
         int movieId, Action<Movie> setValue, Expression<Func<Movie, T>> property)
     {
+        // 守卫：movieId <= 0 一定不存在对应行。这里不能走下面的 Attach 分支——
+        // EF 对「自增主键仍为默认值」的实体执行 Attach 会判定为 Added，
+        // SaveChanges 就变成 INSERT 一条空白影片行（Title='' / FilePath=NULL），
+        // 而不是本方法契约约定的"UPDATE 未命中 → 返回 false"。2026-11-25 实测确认。
+        if (movieId <= 0) return false;
+
         // 若同 Id 的实体已被本 context 跟踪（长生命周期 context 场景），直接改它，
         // 否则 Attach 会抛「another instance with the same key value is already being tracked」。
         var tracked = _context.ChangeTracker.Entries<Movie>().FirstOrDefault(e => e.Entity.Id == movieId);
