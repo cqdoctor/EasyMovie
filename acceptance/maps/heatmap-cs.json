@@ -1,0 +1,7 @@
+{
+  "file": "EasyMovie.Client/Views/WatchHeatmapView.xaml.cs",
+  "pairs": [
+    { "from": "SummaryText.Text = $\"加载失败: {ex.Message}\";", "to": "SummaryText.Text = string.Format(LanguageManager.GetString(\"Msg_LoadFailedFmt\"), ex.Message);" },
+    { "from": "TitleOf(w.MovieId) ?? \"未知\"", "to": "TitleOf(w.MovieId) ?? LanguageManager.GetString(\"Common_Unknown\")" }
+  ]
+}

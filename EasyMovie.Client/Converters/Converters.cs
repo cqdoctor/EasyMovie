@@ -94,9 +94,9 @@ public class WatchStatusConverter : IValueConverter
         {
             return status switch
             {
-                Core.Enums.WatchStatus.NotWatched => "未看",
-                Core.Enums.WatchStatus.WantToWatch => "🕐 想看",
-                Core.Enums.WatchStatus.Watched => "✅ 已看",
+                Core.Enums.WatchStatus.NotWatched => LanguageManager.GetString("MovieLib_NotWatched"),
+                Core.Enums.WatchStatus.WantToWatch => "🕐 " + LanguageManager.GetString("MovieLib_WantToWatch"),
+                Core.Enums.WatchStatus.Watched => "✅ " + LanguageManager.GetString("MovieLib_Watched"),
                 _ => ""
             };
         }

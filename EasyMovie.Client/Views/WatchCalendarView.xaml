@@ -41,7 +41,7 @@
                         <Path Data="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"
                               Fill="{DynamicResource MaterialDesignBody}" Width="16" Height="16" Stretch="Uniform" />
                     </Button>
-                    <TextBlock x:Name="MonthYearText" Text="2026年6月" FontSize="20" FontWeight="SemiBold"
+                    <TextBlock x:Name="MonthYearText" Text="" FontSize="20" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="12,0" MinWidth="120" TextAlignment="Center" />
                     <Button x:Name="NextMonthBtn" Click="NextMonthBtn_Click"
                             Style="{DynamicResource MaterialDesignIconButton}" Width="36" Height="36"

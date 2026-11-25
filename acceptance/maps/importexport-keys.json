@@ -1,0 +1,21 @@
+{
+  "file": "EasyMovie.Client/Converters/Converters.cs",
+  "pairs": [],
+  "keys": [
+    { "key": "ImportExport_Title", "zh": "📦 导入导出", "en": "📦 Import / Export" },
+    { "key": "ImportExport_ImportFolder", "zh": "📁 导入文件夹", "en": "📁 Import folder" },
+    { "key": "ImportExport_ImportFolderDesc", "zh": "扫描文件夹中的视频文件，自动解析片名和年份创建电影条目", "en": "Scan a folder for video files and create movie entries with the parsed title and year" },
+    { "key": "ImportExport_FolderPathHint", "zh": "或手动输入文件夹路径", "en": "Or type the folder path" },
+    { "key": "ImportExport_ExportData", "zh": "📤 导出数据", "en": "📤 Export data" },
+    { "key": "ImportExport_ExportCsv", "zh": "导出 CSV", "en": "Export CSV" },
+    { "key": "ImportExport_ExportJson", "zh": "导出 JSON", "en": "Export JSON" },
+    { "key": "ImportExport_ImportData", "zh": "📥 导入数据", "en": "📥 Import data" },
+    { "key": "ImportExport_ImportCsv", "zh": "导入 CSV", "en": "Import CSV" },
+    { "key": "ImportExport_ImportJson", "zh": "导入 JSON", "en": "Import JSON" },
+    { "key": "ImportExport_DbFile", "zh": "💾 数据库文件", "en": "💾 Database file" },
+    { "key": "ImportExport_OperationLog", "zh": "📋 操作日志", "en": "📋 Operation log" },
+    { "key": "ImportExport_Clear", "zh": "清除", "en": "Clear" },
+    { "key": "ImportExport_Scanning", "zh": "扫描: {0}...", "en": "Scanning: {0}..." },
+    { "key": "ImportExport_Failed", "zh": "失败: {0}", "en": "Failed: {0}" }
+  ]
+}

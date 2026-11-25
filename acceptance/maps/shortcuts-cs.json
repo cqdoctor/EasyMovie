@@ -1,0 +1,34 @@
+{
+  "file": "EasyMovie.Client/Views/PlayerShortcuts.cs",
+  "pairs": [
+    { "from": "PlayerAction.TogglePlay => \"播放/暂停\",", "to": "PlayerAction.TogglePlay => LanguageManager.GetString(\"Act_TogglePlay\")," },
+    { "from": "PlayerAction.Snapshot => \"截图\",", "to": "PlayerAction.Snapshot => LanguageManager.GetString(\"Act_Snapshot\")," },
+    { "from": "PlayerAction.CycleRate => \"倍速\",", "to": "PlayerAction.CycleRate => LanguageManager.GetString(\"Act_CycleRate\")," },
+    { "from": "PlayerAction.SubtitleDelayMinus => \"字幕延迟 -\",", "to": "PlayerAction.SubtitleDelayMinus => LanguageManager.GetString(\"Act_SubDelayMinus\")," },
+    { "from": "PlayerAction.SubtitleDelayPlus => \"字幕延迟 +\",", "to": "PlayerAction.SubtitleDelayPlus => LanguageManager.GetString(\"Act_SubDelayPlus\")," },
+    { "from": "PlayerAction.VolumeUp => \"音量 +\",", "to": "PlayerAction.VolumeUp => LanguageManager.GetString(\"Act_VolumeUp\")," },
+    { "from": "PlayerAction.VolumeDown => \"音量 -\",", "to": "PlayerAction.VolumeDown => LanguageManager.GetString(\"Act_VolumeDown\")," },
+    { "from": "PlayerAction.Mute => \"静音\",", "to": "PlayerAction.Mute => LanguageManager.GetString(\"Act_Mute\")," },
+    { "from": "PlayerAction.StepFrame => \"逐帧\",", "to": "PlayerAction.StepFrame => LanguageManager.GetString(\"Act_StepFrame\")," },
+    { "from": "PlayerAction.Info => \"编码信息\",", "to": "PlayerAction.Info => LanguageManager.GetString(\"Player_CodecInfo\")," },
+    { "from": "PlayerAction.Picture => \"画面增强\",", "to": "PlayerAction.Picture => LanguageManager.GetString(\"Player_Enhance\")," },
+    { "from": "PlayerAction.AbA => \"设 A 点\",", "to": "PlayerAction.AbA => LanguageManager.GetString(\"Player_SetA\")," },
+    { "from": "PlayerAction.AbB => \"设 B 点\",", "to": "PlayerAction.AbB => LanguageManager.GetString(\"Player_SetB\")," },
+    { "from": "PlayerAction.AbClear => \"清除 AB\",", "to": "PlayerAction.AbClear => LanguageManager.GetString(\"Player_ClearAb\")," },
+    { "from": "PlayerAction.AspectCycle => \"画面比例\",", "to": "PlayerAction.AspectCycle => LanguageManager.GetString(\"Act_AspectCycle\")," },
+    { "from": "Key.Space => \"空格\",", "to": "Key.Space => LanguageManager.GetString(\"Key_Space\")," }
+  ],
+  "keys": [
+    { "key": "Act_TogglePlay", "zh": "播放/暂停", "en": "Play/Pause" },
+    { "key": "Act_Snapshot", "zh": "截图", "en": "Snapshot" },
+    { "key": "Act_CycleRate", "zh": "倍速", "en": "Speed" },
+    { "key": "Act_SubDelayMinus", "zh": "字幕延迟 -", "en": "Subtitle delay -" },
+    { "key": "Act_SubDelayPlus", "zh": "字幕延迟 +", "en": "Subtitle delay +" },
+    { "key": "Act_VolumeUp", "zh": "音量 +", "en": "Volume up" },
+    { "key": "Act_VolumeDown", "zh": "音量 -", "en": "Volume down" },
+    { "key": "Act_Mute", "zh": "静音", "en": "Mute" },
+    { "key": "Act_StepFrame", "zh": "逐帧", "en": "Frame step" },
+    { "key": "Act_AspectCycle", "zh": "画面比例", "en": "Aspect ratio" },
+    { "key": "Key_Space", "zh": "空格", "en": "Space" }
+  ]
+}

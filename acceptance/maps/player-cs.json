@@ -1,0 +1,19 @@
+{
+  "file": "EasyMovie.Client/Views/PlayerOverlayWindow.xaml.cs",
+  "pairs": [
+    { "from": "AspectTooltipText.Text = $\"画面比例：{label}\";", "to": "AspectTooltipText.Text = string.Format(LanguageManager.GetString(\"Player_AspectTooltip\"), label);" },
+    { "from": "MakeTrackRadio(\"关闭字幕\", -1", "to": "MakeTrackRadio(LanguageManager.GetString(\"Player_SubtitleOff\"), -1" },
+    { "from": "string tip = mode == DecoderSettings.Mode.Software ? \"软件解码（无白块，CPU 占用高）\"\n                   : mode == DecoderSettings.Mode.Hardware ? \"硬件解码（流畅，部分 GPU 可能白块）\"\n                   : \"自动解码（由 VLC 选择）\";", "to": "string tip = mode == DecoderSettings.Mode.Software ? LanguageManager.GetString(\"Player_DecoderSoftwareTip\")\n                   : mode == DecoderSettings.Mode.Hardware ? LanguageManager.GetString(\"Player_DecoderHardwareTip\")\n                   : LanguageManager.GetString(\"Player_DecoderAutoTip\");" },
+    { "from": "ShowToast($\"解码模式：{tip}（重新播放后生效）\");", "to": "ShowToast(string.Format(LanguageManager.GetString(\"Player_DecoderToast\"), tip));" },
+    { "from": "btn.Content = \"按下新键…\";", "to": "btn.Content = LanguageManager.GetString(\"Player_PressNewKey\");" }
+  ],
+  "keys": [
+    { "key": "Player_AspectTooltip", "zh": "画面比例：{0}", "en": "Aspect ratio: {0}" },
+    { "key": "Player_SubtitleOff", "zh": "关闭字幕", "en": "Subtitles off" },
+    { "key": "Player_DecoderSoftwareTip", "zh": "软件解码（无白块，CPU 占用高）", "en": "Software decoding (no white blocks, higher CPU usage)" },
+    { "key": "Player_DecoderHardwareTip", "zh": "硬件解码（流畅，部分 GPU 可能白块）", "en": "Hardware decoding (smooth; some GPUs may show white blocks)" },
+    { "key": "Player_DecoderAutoTip", "zh": "自动解码（由 VLC 选择）", "en": "Auto decoding (chosen by VLC)" },
+    { "key": "Player_DecoderToast", "zh": "解码模式：{0}（重新播放后生效）", "en": "Decoder mode: {0} (takes effect after playback restarts)" },
+    { "key": "Player_PressNewKey", "zh": "按下新键…", "en": "Press a new key…" }
+  ]
+}

@@ -225,6 +225,45 @@ public partial class MainWindow : Window
             }
         }
         catch (Exception ex) { Log.Error(ex, "selftest 初始化失败"); }
+
+        // 测量开关：--navbench 自动按顺序切换全部导航页并记录"到首帧"耗时。
+        // 用途：量"点左侧导航要等 1 秒"到底是缓存未命中（现场构造）、还是首次布局/MDIX 模板展开。
+        // 必须等预热跑完再开始，否则量到的是预热本身造成的假象。
+        try
+        {
+            if (Environment.GetCommandLineArgs().Any(a => a == "--navbench"))
+                _ = RunNavBenchAsync();
+        }
+        catch (Exception ex) { Log.Error(ex, "navbench 初始化失败"); }
+    }
+
+    /// <summary>--navbench 的实现：等预热结束后逐页切换，每页停留 700ms 让日志可读。</summary>
+    private async Task RunNavBenchAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8));   // 给 PreWarmViews 足够时间跑完
+            App.LogStartup("[导航] navbench 开始");
+            var pages = new[]
+            {
+                "Movies", "Categories", "Statistics", "Settings", "Calendar",
+                "Relation", "News", "AI", "Heatmap", "Diary", "Dashboard"
+            };
+            foreach (var p in pages)
+            {
+                NavigateTo(p);
+                await Task.Delay(700);
+            }
+            // 第二轮：此时全部已预热，量的是"纯切页"成本
+            App.LogStartup("[导航] navbench 第二轮(全部已预热)");
+            foreach (var p in pages)
+            {
+                NavigateTo(p);
+                await Task.Delay(700);
+            }
+            App.LogStartup("[导航] navbench 结束");
+        }
+        catch (Exception ex) { Log.Error(ex, "navbench 执行失败"); }
     }
 
     /// <summary>主窗口首帧渲染完成后触发：此时所有导航页已在 PreWarmViews 中构造完毕、Dashboard 已显示，
@@ -264,24 +303,35 @@ public partial class MainWindow : Window
 
         // 阶段一：在 UI 线程一次性构造全部导航页（闪屏此时仍盖着主窗口，用户无感）。
         // 构造完成前绝不关闭闪屏，因此点击任何导航项都不会再触发同步 new 控件的卡顿。
+        var swTotal = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             foreach (var (key, create) in pages)
             {
-                // 每构造一个页面就让出 UI 线程：使主窗口首帧渲染与闪屏关闭不被“一次性构造 10 个页面”整体阻塞，
-                // 闪屏在首页渲染后立即关闭，其余页面在后台静默补充（NavigateTo 已支持按需懒构造，不会重复添加）。
-                await Task.Yield();
+                // 让出 UI 线程，且必须是**真正的空闲优先级**：原先用 Task.Yield() 只等价于
+                // "把续体排到 Normal 优先级队尾"，而 Normal 高于 Render/Input 之外的多数排队工作，
+                // 实测闪屏关闭后预热仍持续占用 UI 线程 4.5 秒（Movies 单页 547ms），
+                // 期间点任何尚未构造的页面都会同步重做一遍构造 → 用户感受就是"点哪都卡"。
+                // 改成 ApplicationIdle 后：用户一有输入就先处理输入，预热只在真正空闲时补。
+                await System.Windows.Threading.Dispatcher.Yield(
+                    System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 if (_pageCache.ContainsKey(key)) continue;
+                var swPage = System.Diagnostics.Stopwatch.StartNew();
                 var view = create();
+                swPage.Stop();
                 _pageCache[key] = view;
                 view.Visibility = Visibility.Collapsed;
                 ContentArea.Children.Add(view);
+                // 逐页留痕：启动后"点哪都卡"的根因就是这张表——某页构造几百毫秒，
+                // 而它一旦被点击就会在 UI 线程上同步重做一遍。优化前后靠这行对比。
+                App.LogStartup($"预热[{key}] 构造 {swPage.ElapsedMilliseconds}ms，累计 {swTotal.ElapsedMilliseconds}ms");
             }
         }
         catch (Exception ex)
         {
             Log.Error(ex, "PreWarmViews 页面构造失败");
         }
+        App.LogStartup($"PreWarmViews 阶段一(构造)结束，总 {swTotal.ElapsedMilliseconds}ms");
         // 注意：此处不再关闭闪屏。闪屏由 MainWindow.ContentRendered 在“主窗口首帧真正渲染完成”后
         // 平滑关闭（见 OnLoaded 注册的 MainWindow_ContentRendered），从根本上避免“闪屏未隐藏、主窗口已显示”的重叠。
 
@@ -292,15 +342,25 @@ public partial class MainWindow : Window
         // StatisticsView / CategoryTagManageView 的 _context 在构造函数即已创建，可安全预加载。
         try
         {
+            var swData = System.Diagnostics.Stopwatch.StartNew();
             foreach (var (key, _) in pages)
             {
                 if (!_pageCache.TryGetValue(key, out var view)) continue;
                 if (view is DashboardView) continue;   // 交给 Dashboard 自身 Loaded 初始化
                 if (view is CategoryTagManageView catView)
+                {
+                    var t = System.Diagnostics.Stopwatch.StartNew();
                     await catView.InitializeAsync();
+                    App.LogStartup($"预载数据[{key}] {t.ElapsedMilliseconds}ms");
+                }
                 else if (view is StatisticsView statsView)
+                {
+                    var t = System.Diagnostics.Stopwatch.StartNew();
                     await statsView.InitializeAsync();
+                    App.LogStartup($"预载数据[{key}] {t.ElapsedMilliseconds}ms");
+                }
             }
+            App.LogStartup($"PreWarmViews 阶段二(数据)结束，总 {swData.ElapsedMilliseconds}ms");
         }
         catch (Exception ex)
         {
@@ -323,14 +383,15 @@ public partial class MainWindow : Window
     /// <summary>显示文件夹监控检测到的新文件通知</summary>
     public void ShowFolderNotification(string title, string filePath)
     {
-        SetStatus($"已导入: {title}", false);
+        var importedStatus = string.Format(LanguageManager.GetString("Main_ImportedStatus"), title);
+        SetStatus(importedStatus, false);
 
         // 5 秒后恢复状态
         _ = Task.Delay(5000).ContinueWith(_ =>
         {
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (StatusBarText.Text.Contains("已导入"))
+                if (StatusBarText.Text == importedStatus)
                     ClearStatus();
             }));
         });
@@ -447,8 +508,15 @@ public partial class MainWindow : Window
         if (_currentPage == page && _pageCache.ContainsKey(page))
             return;
 
+        // 切页耗时测量：用户反馈"点左侧导航要等约 1 秒右侧才出画面"。
+        // 三个数能区分病因：缓存未命中=现场构造贵；构造很小但仍慢=首次布局/MDIX 模板展开贵。
+        var swNav = System.Diagnostics.Stopwatch.StartNew();
+        var cacheHit = _pageCache.ContainsKey(page);
+        long constructMs = 0;
+
         if (!_pageCache.TryGetValue(page, out var view))
         {
+            var swCtor = System.Diagnostics.Stopwatch.StartNew();
             view = page switch
             {
                 "Dashboard" => new DashboardView(),
@@ -464,6 +532,8 @@ public partial class MainWindow : Window
                 "Settings" => new SettingsView(),
                 _ => new MovieListView(this)
             };
+            swCtor.Stop();
+            constructMs = swCtor.ElapsedMilliseconds;
             _pageCache[page] = view;
             ContentArea.Children.Add(view);
         }
@@ -513,26 +583,59 @@ public partial class MainWindow : Window
         MovieDetailPanel.Visibility = page == "Movies" && _lastSelectedMovie != null
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+        // 首帧观测：从进入 NavigateTo 到 WPF 真正合成一帧的耗时。
+        // CompositionTarget.Rendering 是"这一帧要画了"的信号——若首次布局/MDIX 模板展开很贵，
+        // UI 线程被占住，这个回调就会被推后，elapsed 直接反映用户看到的空白时长。
+        var swForLog = swNav;
+        var hitForLog = cacheHit;
+        var ctorForLog = constructMs;
+        EventHandler? onFirstRender = null;
+        onFirstRender = (s, e) =>
+        {
+            System.Windows.Media.CompositionTarget.Rendering -= onFirstRender;
+            App.LogStartup($"[导航] {page} 缓存={(hitForLog ? "命中" : "未命中")} " +
+                           $"构造={ctorForLog}ms 到首帧={swForLog.ElapsedMilliseconds}ms");
+        };
+        System.Windows.Media.CompositionTarget.Rendering += onFirstRender;
     }
 
     private Movie? _lastSelectedMovie;
 
-    public async Task ShowMovieDetail(Movie? movie)
+    /// <summary>
+    /// 详情加载代号：每调用一次 <see cref="ShowMovieDetail"/> 就 +1。
+    /// 用于丢弃"过期请求"——用户快速连续点选几行时，先发出的查询可能后返回，
+    /// 若无条件写 UI，就会出现"标签/观影记录串到别的影片"、甚至延迟回调把选中项改回旧行
+    /// （用户感受即"鼠标切换选中记录时自行乱点"）。所有 await 之后写 UI 前都要比对它。
+    /// </summary>
+    private int _detailToken;
+
+    /// <param name="syncListSelection">
+    /// 是否在加载完成后反向"通知电影列表选中该影片"。
+    /// **从列表自身点击触发的调用必须传 false**：那次点击已经把行选中了，再回写一次纯属多余，
+    /// 而它是在若干次 await（两次查库）之后、以 Background 优先级投递的延迟回调——
+    /// 用户在回调落地前又点了别的行，这个过期回调就会把选中项改回上一行，
+    /// 表现为鼠标切换选中记录时列表"自行乱点"。只有外部入口（首页继续观看、播放器、资讯页）
+    /// 才需要 true，让列表跟随外部展示的影片。
+    /// </param>
+    public async Task ShowMovieDetail(Movie? movie, bool syncListSelection = true)
     {
         if (movie == null)
         {
+            _detailToken++;                    // 作废在途请求，避免它稍后把面板内容又写回来
             _lastSelectedMovie = null;
             MovieDetailPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
+        var token = ++_detailToken;
         _lastSelectedMovie = movie;
         MovieDetailPanel.Visibility = Visibility.Visible;
         DetailTitle.Text = movie.Title;
         DetailOriginalTitle.Text = movie.OriginalTitle ?? "";
-        var yearSuffix = LanguageManager.GetString("Msg_YearSuffix");
+        var yearFormat = LanguageManager.GetString("Msg_YearFormat");
         var minSuffix = LanguageManager.GetString("Msg_MinuteSuffix");
-        DetailYear.Text = movie.Year > 0 ? movie.Year + yearSuffix : "";
+        DetailYear.Text = movie.Year > 0 ? string.Format(yearFormat, movie.Year) : "";
         DetailRuntime.Text = movie.Runtime.HasValue ? movie.Runtime + minSuffix : "";
         DetailRating.Text = movie.Rating.HasValue ? "⭐" + movie.Rating : "";
         DetailDirector.Text = string.IsNullOrEmpty(movie.Director) ? "" : "🎬 " + movie.Director;
@@ -551,7 +654,8 @@ public partial class MainWindow : Window
         };
 
         // 加载标签
-        await LoadDetailTagsAsync(movie.Id);
+        await LoadDetailTagsAsync(movie.Id, token);
+        if (token != _detailToken) return;   // 期间用户已切到别的影片，本次结果整体作废
 
         DetailPoster.Source = null;
 
@@ -608,9 +712,13 @@ public partial class MainWindow : Window
             catch (Exception ex) { Log.Error(ex, "MainWindow 操作异常"); }
         }
 
-        await LoadWatchLogsAsync(movie.Id);
+        await LoadWatchLogsAsync(movie.Id, token);
+        if (token != _detailToken) return;
 
-        // 通知电影列表选中该电影（有意 fire-and-forget：不等 UI 回执，`_ =` 表达意图）
+        // 反向同步列表选中项：**仅限外部入口**（首页继续观看/播放器/资讯页）。
+        // 列表自己点击触发的调用传 syncListSelection=false，绝不能再回写一次——
+        // 那是延迟投递的，用户已在等待期间点了别的行时会把选中项"拽回"旧行（自行乱点）。
+        if (!syncListSelection) return;
         _ = Dispatcher.BeginInvoke(new Action(() =>
         {
             GetCurrentMovieView()?.SelectMovieById(movie.Id);
@@ -643,15 +751,20 @@ public partial class MainWindow : Window
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
-    private async Task LoadDetailTagsAsync(int movieId)
+    /// <param name="token">调用方持有的详情加载代号；await 之后若不再是当前代号，说明用户已切走，直接放弃。</param>
+    private async Task LoadDetailTagsAsync(int movieId, int token)
     {
+        // 过期请求连"清空"都不能做——先把当前影片的标签抹掉再被取代，面板就会短暂空白/错乱。
+        if (token != _detailToken) return;
         DetailTags.Children.Clear();
         try
         {
             using var ctx = DbHelper.CreateContext();
             var tagIds = await ctx.Set<MovieTag>().Where(mt => mt.MovieId == movieId).Select(mt => mt.TagId).ToListAsync();
+            if (token != _detailToken) return;   // 查库期间已切到别的影片
             if (tagIds.Count == 0) return;
             var tags = await ctx.Tags.Where(t => tagIds.Contains(t.Id)).ToListAsync();
+            if (token != _detailToken) return;
             foreach (var tag in tags)
             {
                 var border = new Border
@@ -684,14 +797,17 @@ public partial class MainWindow : Window
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#5C6BC0"));
     }
 
-    private async Task LoadWatchLogsAsync(int movieId)
+    /// <param name="token">同 <see cref="LoadDetailTagsAsync"/>：过期请求不得覆盖当前影片的观影记录。</param>
+    private async Task LoadWatchLogsAsync(int movieId, int token)
     {
+        if (token != _detailToken) return;
         WatchLogList.Children.Clear();
         try
         {
             using var ctx = DbHelper.CreateContext();
             var svc = new WatchLogService(ctx);
             var logs = await svc.GetByMovieIdAsync(movieId);
+            if (token != _detailToken) return;   // 查库期间已切到别的影片
 
             if (logs.Count == 0)
             {
@@ -773,7 +889,7 @@ public partial class MainWindow : Window
                 Companion = dlg.LogCompanion,
                 Notes = dlg.LogNotes
             });
-            await LoadWatchLogsAsync(_lastSelectedMovie.Id);
+            await LoadWatchLogsAsync(_lastSelectedMovie.Id, _detailToken);
         }
     }
 
@@ -793,7 +909,7 @@ public partial class MainWindow : Window
             log.Companion = dlg.LogCompanion;
             log.Notes = dlg.LogNotes;
             await svc.UpdateAsync(log);
-            await LoadWatchLogsAsync(_lastSelectedMovie.Id);
+            await LoadWatchLogsAsync(_lastSelectedMovie.Id, _detailToken);
         }
     }
 
@@ -804,7 +920,7 @@ public partial class MainWindow : Window
         using var ctx = DbHelper.CreateContext();
         var svc = new WatchLogService(ctx);
         await svc.DeleteAsync(logId);
-        await LoadWatchLogsAsync(_lastSelectedMovie.Id);
+        await LoadWatchLogsAsync(_lastSelectedMovie.Id, _detailToken);
     }
 
     private static Brush SafeFindBrush(string resourceKey, Color fallback)

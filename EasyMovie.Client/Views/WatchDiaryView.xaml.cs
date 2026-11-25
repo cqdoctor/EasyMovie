@@ -25,10 +25,12 @@ public partial class WatchDiaryView : UserControl
         var vm = App.Services?.GetService<WatchDiaryViewModel>();
         _svc = vm?.WatchLogService ?? new WatchLogService(DbHelper.CreateContext());
         Loaded += async (_, _) => { await InitializeAsync(); await LoadAsync(); };
-        IsVisibleChanged += async (_, e) =>
+        // 推迟到首帧之后：SQLite 的 async 实为同步执行，直接 await 会把查询压在 UI 线程
+        // （实测切到观影日记多等 ~0.76s）。见 Helpers/UiDefer.cs。
+        IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true)
-                await LoadAsync();
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = LoadAsync());
         };
     }
 

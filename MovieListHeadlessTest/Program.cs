@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using EasyMovie.Client.Converters;
 using EasyMovie.Client;
@@ -45,6 +46,21 @@ internal static class Program
             };
             Step("创建 WPF Application", () => { _ = Application.Current; });
             Step("装配 App.xaml 的资源字典(MDIX/皮肤/字符串/转换器)", () => InitResources(app));
+
+            // ── 语言资源守卫（2026-11-25 启动崩溃固化的回归项）──
+            // 资源字典是延迟加载的：某个键第一次被取用时才去实例化它的 XAML 节点。
+            // 若节点不合法（典型：<sys:String> </sys:String> 这种纯空白内容会被 XAML 折叠成 null），
+            // 报错点是"任意一次取词"，栈落在 System.DefaultBinder.BindToMethod 的 NullReferenceException，
+            // 与调用方毫无关系（实测炸在 WatchCalendarView 首次取词，看起来像日历页 bug，实际是 en-US 里
+            // Msg_YearSuffix 只填了一个空格）。这里对**每套**语言把每个条目都实例化一遍：
+            // 谁坏、坏在哪，测试时就能点名，而不是等用户在界面上点到它。
+            Step("语言字典逐条目可实例化校验(zh-CN / en-US)", ValidateLanguageDictionaries);
+
+            // ── 英文界面残留中文守卫 ──
+            // 静态审计只能看源码字面量，看不到 {DynamicResource} 解析后的实际值、也看不到代码里拼出来的文案。
+            // 这里把资源真切成 en-US，真实构造页面并遍历控件树，读每个可见文本属性，
+            // 凡是含汉字的就点名——这是"英文环境下界面还有中文"这个问题的直接回归证据。
+            Step("英文界面残留中文扫描(Settings/AI 页, 运行时)", EnglishUiCjkScan);
 
             // 复刻真实启动顺序：先预热数据库（确保 schema + 回填外部评分），再查 MovieListView。
             // 否则真实库还没有 ExternalRating 列，SearchAsync 会报 no such column。这一步同时把 B1 应用到真实库。
@@ -114,6 +130,163 @@ internal static class Program
             Console.WriteLine($"\n[FATAL] {ex}");
             return 2;
         }
+    }
+
+    /// <summary>
+    /// 逐条目实例化每套语言字典并报告失败项。
+    /// 注意：这里用 <c>EasyMovie.Client;component/...</c> 形式的 pack URI 直接加载，
+    /// 而不是调 <see cref="LanguageManager.Initialize"/>——后者走
+    /// <c>pack://application:,,,/Strings/...</c>（相对入口程序集），在独立 exe 宿主里必然解析失败。
+    /// 用 component 形式能在任何宿主里稳定取到同一份 BAML，校验的正是"条目本身合不合法"。
+    /// </summary>
+    private static void ValidateLanguageDictionaries()
+    {
+        foreach (var lang in new[] { "zh-CN", "en-US" })
+        {
+            ResourceDictionary dict;
+            try
+            {
+                dict = new ResourceDictionary
+                {
+                    Source = new Uri($"pack://application:,,,/EasyMovie.Client;component/Strings/Strings.{lang}.xaml", UriKind.Absolute)
+                };
+            }
+            catch (Exception ex)
+            {
+                Report($"{lang}: 字典加载失败 {ex.GetType().Name}: {ex.Message}");
+                Failures.Add($"语言字典 {lang} 加载失败");
+                continue;
+            }
+
+            var keys = new List<string>();
+            foreach (var k in dict.Keys) if (k is string s) keys.Add(s);
+
+            var bad = new List<string>();
+            foreach (var key in keys)
+            {
+                try { _ = dict[key]; }
+                catch (Exception ex) { bad.Add($"{key}({ex.GetType().Name})"); }
+            }
+
+            Report($"{lang}: 条目 {keys.Count}，失败 {bad.Count}");
+            if (bad.Count > 0)
+            {
+                foreach (var b in bad) Report($"   !! {b}");
+                Failures.Add($"语言字典 {lang} 有 {bad.Count} 个条目无法实例化：{string.Join(", ", bad)}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 把 Application 的语言字典换成 en-US，真实构造页面后遍历控件树，报告所有含汉字的可见文本。
+    /// 只动合并字典、不改 AppSettings.Language——避免把用户真实语言设置写坏。
+    /// 覆盖范围刻意收窄到 Settings / AIRecommendation 两个纯静态页：
+    /// 其他页面（电影库、统计、日历）的文本大量来自数据库里的中文分类/片名，属数据而非未本地化文案。
+    /// </summary>
+    private static void EnglishUiCjkScan()
+    {
+        var app = Application.Current;
+        var removed = new List<ResourceDictionary>();
+        for (int i = app.Resources.MergedDictionaries.Count - 1; i >= 0; i--)
+        {
+            var d = app.Resources.MergedDictionaries[i];
+            if (d.Source?.OriginalString.Contains("Strings/Strings.") == true)
+            {
+                removed.Add(d);
+                app.Resources.MergedDictionaries.RemoveAt(i);
+            }
+        }
+
+        try
+        {
+            Merge(app, "pack://application:,,,/EasyMovie.Client;component/Strings/Strings.en-US.xaml");
+
+            var offenders = new List<string>();
+            var pages = new (string Name, Func<FrameworkElement> Factory)[]
+            {
+                ("SettingsView", () => new SettingsView()),
+                ("AIRecommendationView", () => new AIRecommendationView()),
+            };
+
+            foreach (var (name, factory) in pages)
+            {
+                FrameworkElement root;
+                try { root = factory(); }
+                catch (Exception ex)
+                {
+                    Report($"{name}: 构造失败，跳过（{ex.GetType().Name}: {ex.Message}）");
+                    continue;
+                }
+
+                var before = offenders.Count;
+                CollectCjk(root, name, offenders);
+                Report($"{name}: 中文残留 {offenders.Count - before} 处");
+            }
+
+            foreach (var o in offenders) Report($"   !! {o}");
+            if (offenders.Count > 0)
+                Failures.Add($"英文界面仍有 {offenders.Count} 处中文（见上）");
+        }
+        finally
+        {
+            // 还原原语言字典，避免影响后续步骤（MovieListView 等）
+            for (int i = app.Resources.MergedDictionaries.Count - 1; i >= 0; i--)
+            {
+                var d = app.Resources.MergedDictionaries[i];
+                if (d.Source?.OriginalString.Contains("Strings/Strings.") == true)
+                    app.Resources.MergedDictionaries.RemoveAt(i);
+            }
+            foreach (var d in removed) app.Resources.MergedDictionaries.Add(d);
+        }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Han =
+        new(@"[\u4e00-\u9fff]", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>深度遍历逻辑树，读取所有承载可见文案的属性（含 Run/Inline，TextBlock.Text 在 Inlines 场景下为空）。</summary>
+    private static void CollectCjk(DependencyObject node, string path, List<string> outList)
+    {
+        void Check(string label, string? text)
+        {
+            if (!string.IsNullOrWhiteSpace(text) && Han.IsMatch(text))
+                outList.Add($"{path}/{label} = {text!.Trim()}");
+        }
+
+        switch (node)
+        {
+            // 注意顺序：Window/Headered* 都是 ContentControl 的子类，必须排在它前面，否则 case 不可达
+            case Window w:
+                Check($"Window.{w.Name}.Title", w.Title);
+                Check($"Window.{w.Name}.Content", w.Content as string);
+                break;
+            case HeaderedContentControl hc:
+                Check($"Header({hc.GetType().Name}:{hc.Name})", hc.Header as string);
+                Check($"Content({hc.GetType().Name}:{hc.Name})", hc.Content as string);
+                Check($"Content({hc.GetType().Name}:{hc.Name}).ToolTip", hc.ToolTip as string);
+                break;
+            case HeaderedItemsControl hi:
+                Check($"Header({hi.GetType().Name}:{hi.Name})", hi.Header as string);
+                break;
+            case TextBlock tb:
+                Check($"TextBlock({tb.Name})", tb.Text);
+                if (tb.Inlines.Count > 0)
+                    foreach (var run in tb.Inlines.OfType<System.Windows.Documents.Run>())
+                        Check($"Run({tb.Name})", run.Text);
+                Check($"TextBlock({tb.Name}).ToolTip", tb.ToolTip as string);
+                break;
+            case TextBox tx:
+                Check($"TextBox({tx.Name})", tx.Text);
+                Check($"TextBox({tx.Name}).ToolTip", tx.ToolTip as string);
+                break;
+            case ContentControl cc:
+                Check($"Content({cc.GetType().Name}:{cc.Name})", cc.Content as string);
+                Check($"Content({cc.GetType().Name}:{cc.Name}).ToolTip", cc.ToolTip as string);
+                break;
+        }
+
+        foreach (var child in LogicalTreeHelper.GetChildren(node))
+            if (child is DependencyObject d)
+                CollectCjk(d, path, outList);
     }
 
     /// <summary>复刻 App.xaml 的 Application.Resources——否则 MovieListView 的 XAML 解析时找不到 StaticResource。</summary>

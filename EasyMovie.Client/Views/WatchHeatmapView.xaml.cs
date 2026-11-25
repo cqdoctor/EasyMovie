@@ -42,9 +42,16 @@ public partial class WatchHeatmapView : UserControl
         IsVisibleChanged += OnIsVisibleChanged;
     }
 
-    private async void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (!IsVisible) return;
+        // 推迟到首帧之后：SQLite 的 async 实为同步执行，直接 await 会把热力图查询压在 UI 线程
+        // （实测切过去多等 ~0.55s）。见 Helpers/UiDefer.cs。
+        EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = LoadHeatmapDeferredAsync());
+    }
+
+    private async Task LoadHeatmapDeferredAsync()
+    {
         try { await LoadHeatmapAsync(); }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Heatmap refresh error: {ex}"); }
     }
@@ -61,7 +68,7 @@ public partial class WatchHeatmapView : UserControl
             // 有意 fire-and-forget：异常回调里只更新提示文本，无需等待 UI 回执
             _ = Dispatcher.BeginInvoke(new Action(() =>
             {
-                SummaryText.Text = $"加载失败: {ex.Message}";
+                SummaryText.Text = string.Format(LanguageManager.GetString("Msg_LoadFailedFmt"), ex.Message);
             }));
         }
     }
@@ -355,7 +362,7 @@ public partial class WatchHeatmapView : UserControl
             {
                 DateStr = g.Key.ToString("yyyy-MM-dd"),
                 Count = g.Count(),
-                Titles = string.Join(" / ", g.Select(w => TitleOf(w.MovieId) ?? "未知").Take(4))
+                Titles = string.Join(" / ", g.Select(w => TitleOf(w.MovieId) ?? LanguageManager.GetString("Common_Unknown")).Take(4))
             })
             .ToList();
 

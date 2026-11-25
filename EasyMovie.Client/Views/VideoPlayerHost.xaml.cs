@@ -281,19 +281,19 @@ public partial class VideoPlayerHost : UserControl
 
     public static string AspectModeLabel(string mode) => mode switch
     {
-        "fill" => "铺满",
+        "fill" => LanguageManager.GetString("Player_AspectFill"),
         "169" => "16:9",
         "43" => "4:3",
-        _ => "原始比例"
+        _ => LanguageManager.GetString("Player_AspectOriginalFull")
     };
 
     /// <summary>控制栏按钮上常驻显示的短标签（让用户随时看到当前处于哪个比例）。</summary>
     public static string AspectModeShortLabel(string mode) => mode switch
     {
-        "fill" => "铺满",
+        "fill" => LanguageManager.GetString("Player_AspectFill"),
         "169" => "16:9",
         "43" => "4:3",
-        _ => "原始"
+        _ => LanguageManager.GetString("Player_AspectOriginal")
     };
 
     /// <summary>自测用：进入/退出全屏（供 --selftest 自动化截图验证）。</summary>
@@ -515,7 +515,7 @@ public partial class VideoPlayerHost : UserControl
         }
         catch (Exception ex)
         {
-            AppMessageBox.ShowError($"播放失败: {ex.Message}");
+            AppMessageBox.ShowError(string.Format(LanguageManager.GetString("Player_PlayFailed"), ex.Message));
             Close();
         }
     }
@@ -961,6 +961,18 @@ public partial class VideoPlayerHost : UserControl
     private void SavePositionToDb(long position)
     {
         if (_movie == null) return;
+
+        // 🚨 守卫（2026-11-25 实测确认，勿删）：Id <= 0 表示这部影片**不在库里**——
+        //    典型来源是「自动连播下一部」落到非库文件、`--selftest` 直接播放某个路径，
+        //    这类 Movie 只是内存对象，从未入库。
+        //    此时 new Movie { Id = 0 } + Attach 会被 EF 判定为 **Added**（自增主键仍是默认值），
+        //    于是 SaveChanges 不是"更新未命中"，而是**INSERT 出一条空白影片行**：
+        //    Title='' / FilePath=NULL / Year=0 / PosterData=NULL，只有 PlaybackPosition 有值。
+        //    该脏行随后按默认排序（CreatedAt 倒序）排在电影列表最前面，表现为"前几项是空白的"。
+        //    实证：2026-11-13 17:06 一次播放会话产生了 Id=309、310 两条；
+        //    用临时探针在真实 SQLite 上复刻该写法，得到 state=Added、行数 +1、字段与脏行完全一致。
+        if (_movie.Id <= 0) return;
+
         try
         {
             using var ctx = DbHelper.CreateContext();
@@ -1063,11 +1075,11 @@ public partial class VideoPlayerHost : UserControl
             var safe = string.Concat((_movie.Title ?? "snapshot").Split(Path.GetInvalidFileNameChars()));
             var path = Path.Combine(dir, $"{safe}_{stamp}.png");
             _mediaPlayer.TakeSnapshot(0, path, 0, 0);
-            _overlay?.ShowToast($"截图已保存：{path}");
+            _overlay?.ShowToast(string.Format(LanguageManager.GetString("Player_SnapshotSaved"), path));
         }
         catch (Exception ex)
         {
-            _overlay?.ShowToast($"截图失败：{ex.Message}");
+            _overlay?.ShowToast(string.Format(LanguageManager.GetString("Player_SnapshotFailed"), ex.Message));
         }
     }
 
@@ -1099,7 +1111,7 @@ public partial class VideoPlayerHost : UserControl
             if (list.Length > 0) return list;
         }
         return _mediaPlayer!.AudioTrackDescription
-            .Select(t => (t.Id, t.Name ?? $"轨 {t.Id}")).ToArray();
+            .Select(t => (t.Id, t.Name ?? string.Format(LanguageManager.GetString("Player_TrackFallback"), t.Id))).ToArray();
     }
 
     private (int Id, string Name)[] GetSubtitleTracks()
@@ -1111,11 +1123,11 @@ public partial class VideoPlayerHost : UserControl
             if (list.Length > 0) return list;
         }
         return _mediaPlayer!.SpuDescription
-            .Select(t => (t.Id, t.Name ?? $"轨 {t.Id}")).ToArray();
+            .Select(t => (t.Id, t.Name ?? string.Format(LanguageManager.GetString("Player_TrackFallback"), t.Id))).ToArray();
     }
 
     private static string LabelOf(LibVLCSharp.Shared.MediaTrack t)
-        => t.Description ?? t.Language ?? $"轨 {t.Id}";
+        => t.Description ?? t.Language ?? string.Format(LanguageManager.GetString("Player_TrackFallback"), t.Id);
 
     private int _panelRetry;
     private void RetryShowPanel(Action reShow)
@@ -1134,7 +1146,7 @@ public partial class VideoPlayerHost : UserControl
         _subtitleDelay += deltaMs * 1000L; // SetSpuDelay 单位为微秒
         _mediaPlayer.SetSpuDelay(_subtitleDelay);
         var desc = _mediaPlayer.SpuDescription;
-        var tracks = desc.Select(t => (t.Id, t.Name ?? $"轨 {t.Id}")).ToArray();
+        var tracks = desc.Select(t => (t.Id, t.Name ?? string.Format(LanguageManager.GetString("Player_TrackFallback"), t.Id))).ToArray();
         _overlay?.ShowSubtitleTracks(tracks, _mediaPlayer.Spu, _subtitleDelay);
     }
 
@@ -1249,7 +1261,7 @@ public partial class VideoPlayerHost : UserControl
     {
         if (_mediaPlayer == null) return;
         _abA = _mediaPlayer.Time;
-        _overlay?.ShowToast($"A 点：{FormatTimeSafe(_abA)}");
+        _overlay?.ShowToast(string.Format(LanguageManager.GetString("Player_AbPointA"), FormatTimeSafe(_abA)));
         TryStartAbLoop();
     }
 
@@ -1257,7 +1269,7 @@ public partial class VideoPlayerHost : UserControl
     {
         if (_mediaPlayer == null) return;
         _abB = _mediaPlayer.Time;
-        _overlay?.ShowToast($"B 点：{FormatTimeSafe(_abB)}");
+        _overlay?.ShowToast(string.Format(LanguageManager.GetString("Player_AbPointB"), FormatTimeSafe(_abB)));
         TryStartAbLoop();
     }
 
@@ -1265,7 +1277,7 @@ public partial class VideoPlayerHost : UserControl
     {
         _abA = _abB = -1;
         _abTimer.Stop();
-        _overlay?.ShowToast("已清除 AB 重复");
+        _overlay?.ShowToast(LanguageManager.GetString("Player_AbCleared"));
     }
 
     private void TryStartAbLoop()
@@ -1495,18 +1507,18 @@ public partial class VideoPlayerHost : UserControl
                         var v = t.Data.Video;
                         var codec = m.CodecDescription(TrackType.Video, t.Codec);
                         double fps = v.FrameRateDen > 0 ? (double)v.FrameRateNum / v.FrameRateDen : 0;
-                        list.Add(("视频", $"{codec} · {v.Width}×{v.Height}" + (fps > 0 ? $" · {fps:0.##} fps" : "")));
-                        if (t.Bitrate > 0) list.Add(("视频码率", $"{t.Bitrate / 1000.0:0.#} kbps"));
+                        list.Add((LanguageManager.GetString("Media_Video"), $"{codec} · {v.Width}×{v.Height}" + (fps > 0 ? $" · {fps:0.##} fps" : "")));
+                        if (t.Bitrate > 0) list.Add((LanguageManager.GetString("Media_VideoBitrate"), $"{t.Bitrate / 1000.0:0.#} kbps"));
                     }
                     else if (t.TrackType == TrackType.Audio)
                     {
                         var a = t.Data.Audio;
                         var codec = m.CodecDescription(TrackType.Audio, t.Codec);
-                        list.Add(("音频", $"{codec} · {a.Channels}ch · {a.Rate / 1000.0:0.#} kHz"));
+                        list.Add((LanguageManager.GetString("Media_Audio"), $"{codec} · {a.Channels}ch · {a.Rate / 1000.0:0.#} kHz"));
                     }
                     else if (t.TrackType == TrackType.Text)
                     {
-                        list.Add(("字幕轨", t.Language ?? "未知语言"));
+                        list.Add((LanguageManager.GetString("Media_SubtitleTrack"), t.Language ?? LanguageManager.GetString("Media_UnknownLanguage")));
                     }
                 }
             }
@@ -1516,7 +1528,7 @@ public partial class VideoPlayerHost : UserControl
                 Log.Warning(ex, "读取媒体信息失败");
             }
         }
-        if (list.Count == 0) list.Add(("提示", "媒体信息解析中，请稍后再试"));
+        if (list.Count == 0) list.Add((LanguageManager.GetString("Media_Hint"), LanguageManager.GetString("Media_Parsing")));
         return list;
     }
 

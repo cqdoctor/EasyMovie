@@ -1,0 +1,8 @@
+{
+  "file": "EasyMovie.Client/Views/AIRecommendationView.xaml.cs",
+  "pairs": [],
+  "keys": [
+    { "key": "Ai_PromptFallback", "zh": "你是 EasyMovie 的 AI 电影推荐助手，帮助用户从电影库中推荐合适的电影。", "en": "You are EasyMovie's AI movie recommendation assistant; help the user pick movies from their own library." },
+    { "key": "Ai_PromptFallbackShort", "zh": "你是 EasyMovie 的 AI 电影推荐助手。", "en": "You are EasyMovie's AI movie recommendation assistant." }
+  ]
+}

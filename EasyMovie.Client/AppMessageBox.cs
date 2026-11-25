@@ -9,22 +9,22 @@ public static class AppMessageBox
 
     public static void ShowInfo(string message, string? title = null)
     {
-        Show(message, title ?? Str("Msg_Hint"), false, "ℹ️", Str("Msg_Ok") ?? "OK");
+        Show(message, title ?? Str("Msg_Hint"), false, "ℹ️", Str("Msg_Ok"));
     }
 
     public static void ShowWarning(string message, string? title = null)
     {
-        Show(message, title ?? Str("Msg_Hint"), false, "⚠️", Str("Msg_Ok") ?? "OK");
+        Show(message, title ?? Str("Msg_Hint"), false, "⚠️", Str("Msg_Ok"));
     }
 
     public static void ShowError(string message, string? title = null)
     {
-        Show(message, title ?? Str("Msg_Hint"), false, "❌", Str("Msg_Ok") ?? "OK");
+        Show(message, title ?? Str("Msg_Hint"), false, "❌", Str("Msg_Ok"));
     }
 
     public static bool Confirm(string message, string? title = null)
     {
-        return Show(message, title ?? Str("Msg_Confirm"), true, "⚠️", Str("Msg_Yes") ?? "确定");
+        return Show(message, title ?? Str("Msg_Confirm"), true, "⚠️", Str("Msg_Yes"));
     }
 
     private static bool Show(string message, string title, bool isConfirm, string icon, string okText)

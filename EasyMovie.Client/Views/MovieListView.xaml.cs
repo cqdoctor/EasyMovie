@@ -88,9 +88,12 @@ public partial class MovieListView : UserControl
             }
         };
         // 每次进入页面刷新当前列表（PreWarm 预热后 Loaded 只触发一次，看完电影/改状态/加片后回来自动更新）
+        // 必须推迟到首帧之后：SQLite 的 async 是假的（同步执行），直接在这里刷会把列表查询压在
+        // UI 线程上，实测让"点导航到出画面"多等 1.3 秒。见 UiDefer 注释。
         IsVisibleChanged += (s, e) =>
         {
-            if (IsVisible && !_isFirstLoad && !_isFetchingAll) _ = RefreshMoviesAsync();
+            if (IsVisible && !_isFirstLoad && !_isFetchingAll)
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = RefreshMoviesAsync());
         };
     }
 
@@ -201,6 +204,13 @@ public partial class MovieListView : UserControl
         CaptureFilterValues();
         var f = _filterState.FilterValues;
         var effectiveStatus = MovieQueryBuilder.ResolveStatus(f.Status, f.QuickFilterWatchlist);
+        // 是否连海报 BLOB 一起查：**表格视图不需要**——它的列里只有文字，海报只由卡片/海报墙
+        // 用 PosterImageBehavior 从磁盘缓存（Posters/{id}.jpg）渲染。
+        // 而 SearchAsync 的 includePosterData 默认是 true，一页 50 行 = 约 5MB BLOB，
+        // 实测这就是"切到电影库要等 1 秒多"的主因（推掉可见性刷新后仍剩 1368ms 的根子）。
+        // 卡片/海报墙必须保留 true：它们的"无海报占位"用 PosterData==null 判定，
+        // 传 false 会让占位图标盖在真实海报上。
+        var needPosterBytes = _filterState.ViewMode is ViewMode.Card or ViewMode.Poster;
         var (movies, total) = await _movieService.SearchAsync(
             f.Keyword, f.CategoryId, null,
             MovieQueryBuilder.ResolveYear(f.YearFrom, f.DropdownYear),
@@ -208,7 +218,8 @@ public partial class MovieListView : UserControl
             f.RatingMin, f.RatingMax, effectiveStatus,
             f.Countries, f.Languages, f.RuntimeMin, f.RuntimeMax, f.Directors,
             f.SortBy, f.SortDesc, _filterState.CurrentPage, _filterState.PageSize,
-            MovieQueryBuilder.ResolveFavorites(f.QuickFilterFavorites));
+            MovieQueryBuilder.ResolveFavorites(f.QuickFilterFavorites),
+            includePosterData: needPosterBytes);
         _filterState.TotalCount = total;
         var hasMovies = movies.Any();
 
@@ -497,7 +508,7 @@ public partial class MovieListView : UserControl
     private void DeleteFilter_Click(object sender, RoutedEventArgs e)
     {
         if (SavedFilterCombo.SelectedItem is not ComboBoxItem ci || ci.Tag is not string name || name == "_placeholder") return;
-        if (!AppMessageBox.Confirm(string.Format(LanguageManager.GetString("Msg_ConfirmDeleteFilter") ?? "Delete filter '{0}'?", name),
+        if (!AppMessageBox.Confirm(string.Format(LanguageManager.GetString("Msg_ConfirmDeleteFilter"), name),
             LanguageManager.GetString("Msg_Confirm"))) return;
         var filters = SavedFilter.LoadAll();
         filters.RemoveAll(f => f.Name == name);
@@ -726,9 +737,9 @@ public partial class MovieListView : UserControl
 
         // 年份/时长/评分
         var metaLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-        var yearSuffix = LanguageManager.GetString("Msg_YearSuffix");
+        var yearFormat = LanguageManager.GetString("Msg_YearFormat");
         var minSuffix = LanguageManager.GetString("Msg_MinuteSuffix");
-        if (movie.Year > 0) metaLine.Children.Add(new TextBlock { Text = movie.Year + yearSuffix, FontSize = 11, Foreground = bodyBrush, Margin = new Thickness(0, 0, 8, 0) });
+        if (movie.Year > 0) metaLine.Children.Add(new TextBlock { Text = string.Format(yearFormat, movie.Year), FontSize = 11, Foreground = bodyBrush, Margin = new Thickness(0, 0, 8, 0) });
         if (movie.Runtime.HasValue) metaLine.Children.Add(new TextBlock { Text = movie.Runtime + minSuffix, FontSize = 11, Foreground = bodyBrush, Margin = new Thickness(0, 0, 8, 0) });
         if (movie.Rating.HasValue) metaLine.Children.Add(new TextBlock { Text = "⭐" + movie.Rating, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(255, 215, 0)) });
         if (metaLine.Children.Count > 0) detailPanel.Children.Add(metaLine);
@@ -846,8 +857,10 @@ public partial class MovieListView : UserControl
     private void MovieDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateBatchPanel();
+        // syncListSelection: false —— 选中动作本来就是这次点击产生的，不能再让详情加载完成后的
+        // 延迟回调反向重设选中项（那正是"鼠标切换选中记录时自行乱点"的来源）。
         if (MovieDataGrid.SelectedItems.Count == 1 && MovieDataGrid.SelectedItem is Movie movie)
-            _mainWindow?.ShowMovieDetail(movie);
+            _mainWindow?.ShowMovieDetail(movie, syncListSelection: false);
     }
 
     private void RenderCardView(List<Movie> movies)
@@ -880,7 +893,7 @@ public partial class MovieListView : UserControl
         else
         {
             _selectedCardIds.Clear();
-            _mainWindow?.ShowMovieDetail(movie);
+            _mainWindow?.ShowMovieDetail(movie, syncListSelection: false);
             OpenDetailView(id);
         }
     }
@@ -913,7 +926,7 @@ public partial class MovieListView : UserControl
         detailView.MovieSaved += async (s, e) => { await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); };
         detailView.MovieAdded += async (s, id) => await FetchMovieInfoAsync(id);
         detailView.MovieDeleted += async (s, e) => { await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); };
-        var w = CreateThemedWindow(movieId == 0 ? "添加电影" : "电影详情", 700, 780);
+        var w = CreateThemedWindow(movieId == 0 ? LanguageManager.GetString("Movie_AddTitle") : LanguageManager.GetString("Movie_DetailTitle"), 700, 780);
         w.Content = detailView;
         w.ResizeMode = ResizeMode.CanResize;
         w.ShowDialog();
@@ -1088,7 +1101,7 @@ public partial class MovieListView : UserControl
     {
         var sv = new OnlineSearchView(EasyMovie.Core.AppSettings.TmdbApiKey);
         sv.MovieAdded += async (s, ev) => { await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); };
-        var w = CreateThemedWindow("在线搜索", 800, 650);
+        var w = CreateThemedWindow(LanguageManager.GetString("MovieLib_OnlineSearch"), 800, 650);
         w.Content = sv;
         w.ShowDialog();
     }
@@ -1103,9 +1116,14 @@ public partial class MovieListView : UserControl
         {
             if (dep is DataGridRow row)
             {
-                if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
-                    row.IsSelected = !row.IsSelected;
-                else if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Shift)
+                // 按住 Ctrl / Shift 时**一律放行给 DataGrid 原生多选逻辑**：
+                // 原先这里是 `row.IsSelected = !row.IsSelected`，而 DataGrid 自己在 Ctrl+点击时
+                // 也会 toggle 一次 —— 两次翻转互相抵消，Ctrl 多选实际完全失效
+                // （用户表现为"按住 Ctrl 点没反应/点不中"，只能反复乱点）。
+                // Shift 的范围选择同理必须交给原生逻辑，这里手动改 SelectedItem 会把它破坏掉。
+                var mods = System.Windows.Input.Keyboard.Modifiers;
+                if (!mods.HasFlag(System.Windows.Input.ModifierKeys.Control) &&
+                    !mods.HasFlag(System.Windows.Input.ModifierKeys.Shift))
                 {
                     grid.SelectedItem = row.Item;
                 }
@@ -1119,13 +1137,14 @@ public partial class MovieListView : UserControl
     private void PosterWall_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateBatchPanel();
+        // 同 MovieDataGrid_SelectionChanged：点击产生的选中，不回写。
         if (PosterWall.SelectedItems.Count == 1 && PosterWall.SelectedItem is Movie movie)
-            _mainWindow?.ShowMovieDetail(movie);
+            _mainWindow?.ShowMovieDetail(movie, syncListSelection: false);
     }
     private void EditMovie_Click(object sender, RoutedEventArgs e) { if (sender is Button b && b.Tag is int id) OpenDetailView(id); }
     private async void DeleteMovie_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button b && b.Tag is int id && AppMessageBox.Confirm("确定删除？", "确认"))
+        if (sender is Button b && b.Tag is int id && AppMessageBox.Confirm(LanguageManager.GetString("Movie_ConfirmDelete"), LanguageManager.GetString("Msg_Confirm")))
         {
             // 只需要 FilePath：走单列窄查询，别为拿一个路径把整行（含 86KB 海报）读进来。
             var filePath = await _movieService.GetFilePathAsync(id);
@@ -1184,9 +1203,9 @@ public partial class MovieListView : UserControl
                 }
                 tb.Text = movie.WatchStatus switch
                 {
-                    WatchStatus.NotWatched => "未看",
-                    WatchStatus.WantToWatch => "🕐 想看",
-                    WatchStatus.Watched => "✅ 已看",
+                    WatchStatus.NotWatched => LanguageManager.GetString("MovieLib_NotWatched"),
+                    WatchStatus.WantToWatch => "🕐 " + LanguageManager.GetString("MovieLib_WantToWatch"),
+                    WatchStatus.Watched => "✅ " + LanguageManager.GetString("MovieLib_Watched"),
                     _ => ""
                 };
                 tb.Foreground = movie.WatchStatus switch
@@ -1241,7 +1260,7 @@ public partial class MovieListView : UserControl
         if (sender is Button b && b.Tag is int id)
         {
             b.IsEnabled = false;
-            _mainWindow?.SetStatus("获取信息中...", true);
+            _mainWindow?.SetStatus(LanguageManager.GetString("Movie_FetchingInfo"), true);
             // 超时提示定时器：3秒后开始显示已用秒数，每秒更新
             var fetchStartTime = DateTime.UtcNow;
             var slowTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -1250,7 +1269,7 @@ public partial class MovieListView : UserControl
             {
                 var elapsed = (int)(DateTime.UtcNow - fetchStartTime).TotalSeconds;
                 if (elapsed >= 3 && !string.IsNullOrEmpty(currentStatus))
-                    _mainWindow?.SetStatus($"{currentStatus}（已搜索 {elapsed} 秒...）", true);
+                    _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Movie_FetchSearchingSeconds"), currentStatus, elapsed), true);
             };
             void SetStatusWithTimer(string msg, bool busy = true)
             {
@@ -1265,7 +1284,7 @@ public partial class MovieListView : UserControl
                 var ct = cts.Token;
 
                 var m = await _movieService.GetByIdAsync(id);
-                if (m == null || string.IsNullOrWhiteSpace(m.Title)) { _mainWindow?.SetStatus("电影不存在"); return; }
+                if (m == null || string.IsNullOrWhiteSpace(m.Title)) { _mainWindow?.SetStatus(LanguageManager.GetString("Lib_MovieNotFound")); return; }
 
                 // 记录获取前是否缺少关键信息，用于区分"首次获取"与"重新获取"
                 bool wasIncomplete = string.IsNullOrEmpty(m.Director) || !m.CategoryId.HasValue
@@ -1281,14 +1300,14 @@ public partial class MovieListView : UserControl
                         string? userInput = null;
                         Application.Current.Dispatcher.Invoke(() =>
                         {
-                            var dlg = CreateThemedWindow("手动搜索", 450, 200);
-                            var tb = new TextBlock { Text = "所有数据源均未找到电影信息。\n请输入搜索关键词（中文名/英文名/导演名）：", Margin = new Thickness(10), TextWrapping = TextWrapping.Wrap };
+                            var dlg = CreateThemedWindow(LanguageManager.GetString("Lib_ManualSearchTitle"), 450, 200);
+                            var tb = new TextBlock { Text = LanguageManager.GetString("Lib_ManualSearchPrompt"), Margin = new Thickness(10), TextWrapping = TextWrapping.Wrap };
                             var input = new TextBox { Text = defaultTitle, Margin = new Thickness(10, 0, 10, 10), FontSize = 14 };
                             input.SelectAll();
                             input.Focus();
                             var btnPanel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(10) };
-                            var okBtn = new Button { Content = "搜索", Width = 80, Height = 30, Margin = new Thickness(4, 0, 0, 0) };
-                            var cancelBtn = new Button { Content = "取消", Width = 80, Height = 30, Margin = new Thickness(4, 0, 0, 0) };
+                            var okBtn = new Button { Content = LanguageManager.GetString("Msg_Search"), Width = 80, Height = 30, Margin = new Thickness(4, 0, 0, 0) };
+                            var cancelBtn = new Button { Content = LanguageManager.GetString("Msg_Cancel"), Width = 80, Height = 30, Margin = new Thickness(4, 0, 0, 0) };
                             okBtn.Click += (s, e) => { userInput = input.Text.Trim(); dlg.DialogResult = true; dlg.Close(); };
                             cancelBtn.Click += (s, e) => { dlg.DialogResult = false; dlg.Close(); };
                             btnPanel.Children.Add(okBtn);
@@ -1308,7 +1327,7 @@ public partial class MovieListView : UserControl
                 var info = fetchResult.Info;
                 var source = fetchResult.Source;
 
-                if (info == null) { _mainWindow?.SetStatus("❌ 未找到: " + m.Title + "（豆瓣/TMDB/OMDb/百度百科均无结果）", false); await Task.Delay(4000); return; }
+                if (info == null) { _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_NotFoundStatus"), m.Title), false); await Task.Delay(4000); return; }
 
                 var updated = false;
                 // 判断当前导演是否无效（日期、职业标签、空值等）—— 用 CleanDirector 清理后为空即无效
@@ -1368,11 +1387,11 @@ public partial class MovieListView : UserControl
                     // UpdateAsync 会把含 PosterData 的实体挂到 View 长期存活的 _context 上；
                     // 单部抓取完成后立即清空跟踪，避免海报常驻内存（与批量路径一致）。
                     _context.ChangeTracker.Clear();
-                    _mainWindow?.ShowMovieDetail(m); await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); _mainWindow?.SetStatus("✅ 已更新(" + source + "): " + m.Title); }
-                else if (!wasIncomplete) _mainWindow?.SetStatus("ℹ️ 无需更新: " + m.Title);
+                    _mainWindow?.ShowMovieDetail(m); await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_UpdatedStatus"), source, m.Title)); }
+                else if (!wasIncomplete) _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_NoUpdateNeeded"), m.Title));
             }
-            catch (OperationCanceledException) { _mainWindow?.SetStatus("❌ 搜索超时（60秒），请检查网络或代理设置", false); await Task.Delay(3000); }
-            catch (Exception ex) { _mainWindow?.SetStatus("❌ 获取失败: " + ex.Message); }
+            catch (OperationCanceledException) { _mainWindow?.SetStatus(LanguageManager.GetString("Lib_SearchTimeout"), false); await Task.Delay(3000); }
+            catch (Exception ex) { _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_FetchFailedStatus"), ex.Message)); }
             finally
             {
                 slowTimer.Stop();
@@ -1397,9 +1416,9 @@ public partial class MovieListView : UserControl
         var year = GetYearFilter();
         var (all, _) = await _movieService.SearchAsync(keyword, categoryId, null, year, year, null, null, status, null, null, null, null, null, sortInfo.sortBy, sortInfo.sortDesc, 1, 1000, includePosterData: false);
         var needFetch = all.Where(m => string.IsNullOrEmpty(m.Director) || !m.CategoryId.HasValue || string.IsNullOrEmpty(m.Country) || string.IsNullOrEmpty(m.PosterUrl)).ToList();
-        if (needFetch.Count == 0) { AppMessageBox.ShowInfo("所有电影已有信息"); return; }
+        if (needFetch.Count == 0) { AppMessageBox.ShowInfo(LanguageManager.GetString("Movie_AllHaveInfo")); return; }
 
-        _mainWindow?.SetStatus($"正在搜索 {needFetch.Count} 部电影，请稍候...", true);
+        _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Movie_FetchAllProgress"), needFetch.Count), true);
         if (fetchBtn != null) fetchBtn.IsEnabled = false;
 
         var done = 0;
@@ -1422,8 +1441,8 @@ public partial class MovieListView : UserControl
             var q = Volatile.Read(ref quotaSkipped);
             _mainWindow?.Dispatcher.BeginInvoke(() =>
                 _mainWindow?.SetStatus(q > 0
-                    ? $"已获取 {d}/{total} (失败{f}，配额跳过{q})..."
-                    : $"已获取 {d}/{total} (失败{f})...", true));
+                    ? string.Format(LanguageManager.GetString("Lib_FetchProgressQuota"), d, total, f, q)
+                    : string.Format(LanguageManager.GetString("Lib_FetchProgress"), d, total, f), true));
         };
         progressTimer.Start();
 
@@ -1561,7 +1580,7 @@ public partial class MovieListView : UserControl
 
         if (updatedMovies.Count > 0)
         {
-            _mainWindow?.SetStatus($"正在保存 {updatedMovies.Count} 部电影...", true);
+            _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_SavingCount"), updatedMovies.Count), true);
 
             // 落库前再清洗一次（与旧实现逐字段一致，幂等）；海报缓存是「写文件」，与数据库无关
             foreach (var movie in updatedMovies)
@@ -1582,12 +1601,12 @@ public partial class MovieListView : UserControl
                 MovieBatchUpdater.DefaultBatchSize,
                 (doneInSave, totalToSave) =>
                     _mainWindow?.Dispatcher.BeginInvoke(() =>
-                        _mainWindow?.SetStatus($"正在保存 {doneInSave}/{totalToSave} 部电影...", true)));
+                        _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_SavingProgress"), doneInSave, totalToSave), true)));
         }
 
         _mainWindow?.SetStatus(quotaSkipped > 0
-            ? $"获取完成: {done} 成功, {failed} 失败, {quotaSkipped} 配额跳过（豆瓣搜索门控，稍后重试）"
-            : $"获取完成: {done} 成功, {failed} 失败", false);
+            ? string.Format(LanguageManager.GetString("Lib_FetchDoneQuota"), done, failed, quotaSkipped)
+            : string.Format(LanguageManager.GetString("Lib_FetchDone"), done, failed), false);
         await LoadMoviesAsync();
         await RefreshCategoryFilterAsync();
         }
@@ -1801,12 +1820,12 @@ public partial class MovieListView : UserControl
     {
         try
         {
-            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "选择包含视频文件的文件夹" };
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = LanguageManager.GetString("Msg_SelectFolder") };
             string? path = null;
             try { if (dlg.ShowDialog() == true) path = dlg.FolderName; } catch (Exception ex) { Log.Error(ex, "MovieListView 操作异常"); }
-            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) { AppMessageBox.ShowInfo("请选择有效文件夹"); return; }
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) { AppMessageBox.ShowInfo(LanguageManager.GetString("Movie_InvalidFolder")); return; }
 
-            _mainWindow?.SetStatus("批量获取中...", true);
+            _mainWindow?.SetStatus(LanguageManager.GetString("Movie_FetchingBatch"), true);
             var files = Directory.GetFiles(path, "*.*", SearchOption.AllDirectories).Where(f => VideoExts.Contains(Path.GetExtension(f))).ToList();
             var addedIds = new List<int>();
 
@@ -1815,8 +1834,8 @@ public partial class MovieListView : UserControl
             var existingPaths = await new MovieBootstrapService(_context).GetExistingFilePathsAsync();
             for (int i = 0; i < files.Count; i++)
             {
-                if (existingPaths.Contains(files[i])) { _mainWindow?.SetStatus("(" + (i + 1) + "/" + files.Count + ") 跳过重复: " + Path.GetFileName(files[i]), true); continue; }
-                _mainWindow?.SetStatus("(" + (i + 1) + "/" + files.Count + ") " + Path.GetFileName(files[i]), true);
+                if (existingPaths.Contains(files[i])) { _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_ImportSkipped"), i + 1, files.Count, Path.GetFileName(files[i])), true); continue; }
+                _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_ImportFileProgress"), i + 1, files.Count, Path.GetFileName(files[i])), true);
                 try
                 {
                     var (title, year) = new FolderImportService().ParseFileName(files[i]);
@@ -1846,7 +1865,7 @@ public partial class MovieListView : UserControl
                 {
                     var m = await _movieService.GetByIdAsync(id);
                     if (m == null || string.IsNullOrWhiteSpace(m.Title)) { done++; continue; }
-                    _mainWindow?.SetStatus("获取信息 (" + (++done) + "/" + addedIds.Count + "): " + m.Title, true);
+                    _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_FetchInfoProgress"), ++done, addedIds.Count, m.Title), true);
                     try
                     {
                         var sr = await api.SearchAsync(m.Title, 1, 1);
@@ -1893,7 +1912,7 @@ public partial class MovieListView : UserControl
             await RefreshCategoryFilterAsync();
             _mainWindow?.ClearStatus();
         }
-        catch (Exception ex) { _mainWindow?.ClearStatus(); AppMessageBox.ShowError("导入失败: " + ex.Message); }
+        catch (Exception ex) { _mainWindow?.ClearStatus(); AppMessageBox.ShowError(string.Format(LanguageManager.GetString("Msg_ImportFailed"), ex.Message)); }
     }
 
     private List<Movie> GetSelectedMovies()
@@ -2188,7 +2207,7 @@ public partial class MovieListView : UserControl
         catch (Exception ex)
         {
             Log.Error(ex, "删除电影失败");
-            _mainWindow?.SetStatus($"❌ 删除失败：{ex.Message}");
+            _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_DeleteFailedStatus"), ex.Message));
         }
     }
 

@@ -118,16 +118,16 @@ public partial class SettingsView : UserControl
     {
         var parts = new List<string>();
         if (string.IsNullOrEmpty(AppSettings.TmdbApiKey))
-            parts.Add("TMDB 未配置");
+            parts.Add(LanguageManager.GetString("Settings_NetTmdbMissing"));
         if (string.IsNullOrEmpty(AppSettings.DoubanCookie))
-            parts.Add("豆瓣 Cookie 未配置");
+            parts.Add(LanguageManager.GetString("Settings_NetDoubanMissing"));
         if (string.IsNullOrEmpty(AppSettings.OmdbApiKey))
-            parts.Add("OMDb 未配置");
+            parts.Add(LanguageManager.GetString("Settings_NetOmdbMissing"));
 
         if (parts.Count > 0)
-            NetworkStatusText.Text = "⚠ " + string.Join("，", parts) + " — 点 ? 查看教程";
+            NetworkStatusText.Text = "⚠ " + string.Join(CultureInfo.CurrentCulture.TextInfo.ListSeparator, parts) + " " + LanguageManager.GetString("Settings_NetHelpHint");
         else
-            NetworkStatusText.Text = "✅ 已配置";
+            NetworkStatusText.Text = LanguageManager.GetString("Settings_NetConfigured");
     }
 
     #region 导入导出
@@ -402,7 +402,7 @@ public partial class SettingsView : UserControl
         {
             var svc = new EasyMovie.Tools.AIChat.AIChatService();
             var result = new System.Text.StringBuilder();
-            await foreach (var chunk in svc.ChatStreamAsync("你好，请简单介绍一下你自己。", "你好", new()))
+            await foreach (var chunk in svc.ChatStreamAsync(LanguageManager.GetString("Settings_AiTestPrompt"), LanguageManager.GetString("Settings_AiTestTitle"), new()))
             {
                 result.Append(chunk);
                 if (result.Length > 100) break;
@@ -435,9 +435,9 @@ public partial class SettingsView : UserControl
     private void UpdateFolderMonitorStatus()
     {
         if (App.FolderWatcher.IsRunning)
-            FolderMonitorStatus.Text = $"监控中 ({AppSettings.MonitoredFolders.Count} 个目录)";
+            FolderMonitorStatus.Text = string.Format(LanguageManager.GetString("Settings_FolderMonitorOn"), AppSettings.MonitoredFolders.Count);
         else
-            FolderMonitorStatus.Text = "未启用";
+            FolderMonitorStatus.Text = LanguageManager.GetString("Settings_FolderMonitorOff");
     }
 
     private void RefreshMonitoredFolderList()
@@ -492,12 +492,12 @@ public partial class SettingsView : UserControl
                 AppSettings.MetadataAutoSyncIntervalHours = hrs;
 
             var progress = new Progress<string>(s => AutoSyncStatus.Text = s);
-            AutoSyncStatus.Text = LanguageManager.GetString("Sync_Running") ?? "正在同步…";
+            AutoSyncStatus.Text = LanguageManager.GetString("Sync_Running");
             await App.RunMetadataSyncNow(progress);
         }
         catch (Exception ex)
         {
-            AutoSyncStatus.Text = "同步失败：" + ex.Message;
+            AutoSyncStatus.Text = string.Format(LanguageManager.GetString("Settings_SyncFailed"), ex.Message);
         }
         finally
         {
@@ -509,7 +509,7 @@ public partial class SettingsView : UserControl
     {
         try
         {
-            var dlg = new OpenFolderDialog { Title = "选择要监控的文件夹" };
+            var dlg = new OpenFolderDialog { Title = LanguageManager.GetString("Settings_PickFolderTitle") };
             if (dlg.ShowDialog() != true) return;
 
             var path = dlg.FolderName;
@@ -543,7 +543,7 @@ public partial class SettingsView : UserControl
     {
         if (!AppSettings.FolderMonitorEnabled || AppSettings.MonitoredFolders.Count == 0)
         {
-            AppMessageBox.ShowInfo("请先启用文件夹监控并添加监控目录", "提示");
+            AppMessageBox.ShowInfo(LanguageManager.GetString("Settings_MonitorNotReady"), LanguageManager.GetString("Msg_Hint"));
             return;
         }
 
@@ -564,7 +564,7 @@ public partial class SettingsView : UserControl
 
         if (foundFiles.Count == 0)
         {
-            AppMessageBox.ShowInfo("监控目录中未发现视频文件", "扫描结果");
+            AppMessageBox.ShowInfo(LanguageManager.GetString("Settings_ScanNoFiles"), LanguageManager.GetString("Settings_ScanResultTitle"));
             return;
         }
 
@@ -580,15 +580,15 @@ public partial class SettingsView : UserControl
 
         if (newFiles.Count == 0)
         {
-            AppMessageBox.ShowInfo($"发现 {foundFiles.Count} 个视频文件，但均已导入", "扫描结果");
+            AppMessageBox.ShowInfo(string.Format(LanguageManager.GetString("Settings_ScanAllImported"), foundFiles.Count), LanguageManager.GetString("Settings_ScanResultTitle"));
             return;
         }
 
         if (!AppMessageBox.Confirm(
-            $"发现 {newFiles.Count} 个未导入的视频文件，是否立即导入？\n\n" +
+            string.Format(LanguageManager.GetString("Settings_ScanConfirm"), newFiles.Count) + "\n\n" +
             string.Join("\n", newFiles.Take(10).Select(Path.GetFileName)) +
-            (newFiles.Count > 10 ? $"\n... 还有 {newFiles.Count - 10} 个文件" : ""),
-            "扫描结果"))
+            (newFiles.Count > 10 ? "\n" + string.Format(LanguageManager.GetString("Settings_ScanMoreFiles"), newFiles.Count - 10) : ""),
+            LanguageManager.GetString("Settings_ScanResultTitle")))
         {
             return;
         }
@@ -620,13 +620,13 @@ public partial class SettingsView : UserControl
             }
 
             if (Application.Current.MainWindow is MainWindow mw)
-                mw.SetStatus($"已导入 {imported} 个新电影", false);
+                mw.SetStatus(string.Format(LanguageManager.GetString("Settings_ImportedStatus"), imported), false);
 
-            AppMessageBox.ShowInfo($"成功导入 {imported} 个电影", "扫描结果");
+            AppMessageBox.ShowInfo(string.Format(LanguageManager.GetString("Settings_ImportDone"), imported), LanguageManager.GetString("Settings_ScanResultTitle"));
         }
         catch (Exception ex)
         {
-            AppMessageBox.ShowError($"导入失败: {ex.Message}");
+            AppMessageBox.ShowError(string.Format(LanguageManager.GetString("Settings_ImportFailed"), ex.Message));
         }
     }
 
@@ -662,16 +662,16 @@ public partial class SettingsView : UserControl
             if (added > 0)
             {
                 App.RestartFolderWatcher();
-                AppMessageBox.ShowInfo($"已添加 {added} 个目录到监控列表", "文件夹监控");
+                AppMessageBox.ShowInfo(string.Format(LanguageManager.GetString("Settings_FoldersAdded"), added), LanguageManager.GetString("Settings_FolderMonitor"));
             }
             else
             {
-                AppMessageBox.ShowInfo("所有电影目录已在监控列表中", "文件夹监控");
+                AppMessageBox.ShowInfo(LanguageManager.GetString("Settings_AllFoldersTracked"), LanguageManager.GetString("Settings_FolderMonitor"));
             }
         }
         catch (Exception ex)
         {
-            AppMessageBox.ShowError($"提取失败: {ex.Message}");
+            AppMessageBox.ShowError(string.Format(LanguageManager.GetString("Settings_ExtractFailed"), ex.Message));
         }
     }
 
@@ -683,7 +683,7 @@ public partial class SettingsView : UserControl
     {
         try
         {
-            var d = new OpenFileDialog { Filter = "CSV 文件|*.csv|所有文件|*.*", Title = "选择豆瓣 movies.csv" };
+            var d = new OpenFileDialog { Filter = LanguageManager.GetString("Settings_CsvFilter"), Title = LanguageManager.GetString("Settings_SeedPickTitle") };
             if (d.ShowDialog() == true) SeedFilePathBox.Text = d.FileName;
         }
         catch (Exception ex) { Log.Error(ex, "SettingsView 选择种子文件异常"); }
@@ -694,7 +694,7 @@ public partial class SettingsView : UserControl
         var path = SeedFilePathBox.Text?.Trim();
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
         {
-            AppMessageBox.ShowInfo("请先选择有效的豆瓣 movies.csv 文件", "导入离线种子");
+            AppMessageBox.ShowInfo(LanguageManager.GetString("Settings_SeedInvalidFile"), LanguageManager.GetString("Settings_SeedDialogTitle"));
             return;
         }
         if (sender is Button btn) btn.IsEnabled = false;
@@ -705,27 +705,29 @@ public partial class SettingsView : UserControl
             if (double.TryParse(SeedMinRatingBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var r)) minRating = r;
             if (long.TryParse(SeedMinVotesBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)) minVotes = v;
 
-            SeedProgressText.Text = "正在导入，请稍候…（仅本地读取）";
-            var progress = new Progress<SeedImporter.SeedProgress>(p => SeedProgressText.Text = $"{p.Message}（已处理 {p.Done} 行）");
+            SeedProgressText.Text = LanguageManager.GetString("Settings_SeedImporting");
+            var progress = new Progress<SeedImporter.SeedProgress>(p => SeedProgressText.Text = string.Format(LanguageManager.GetString("Settings_SeedProgress"), p.Message, p.Done));
             var report = await SeedImporter.ImportDoubanCsvAsync(path, minRating, minVotes, progress);
 
             if (!string.IsNullOrEmpty(report.Error))
             {
                 AppMessageBox.ShowError(report.Error);
-                SeedProgressText.Text = "导入失败：" + report.Error;
+                SeedProgressText.Text = string.Format(LanguageManager.GetString("Settings_ImportFailed"), report.Error);
             }
             else
             {
                 AppMessageBox.ShowInfo(
-                    $"导入完成：共读取 {report.TotalRows} 行，新增 {report.Inserted} 条，跳过(空/重复) {report.Skipped} 条，过滤(低分/冷门) {report.Filtered} 条，为已有条目补图 {report.PosterFilled} 条。\n缓存库现有约 {LocalMovieCache.Count()} 部影片元数据。",
-                    "导入离线种子");
-                SeedProgressText.Text = $"导入完成：新增 {report.Inserted} 条，缓存库约 {LocalMovieCache.Count()} 部";
+                    string.Format(LanguageManager.GetString("Settings_SeedDoneDetail"),
+                        report.TotalRows, report.Inserted, report.Skipped, report.Filtered, report.PosterFilled) +
+                    "\n" + string.Format(LanguageManager.GetString("Settings_SeedDoneCacheLine"), LocalMovieCache.Count()),
+                    LanguageManager.GetString("Settings_SeedDialogTitle"));
+                SeedProgressText.Text = string.Format(LanguageManager.GetString("Settings_SeedDoneShort"), report.Inserted, LocalMovieCache.Count());
             }
         }
         catch (Exception ex)
         {
             AppMessageBox.ShowError(ex.Message);
-            SeedProgressText.Text = "导入失败：" + ex.Message;
+            SeedProgressText.Text = string.Format(LanguageManager.GetString("Settings_ImportFailed"), ex.Message);
         }
         finally
         {
@@ -770,18 +772,18 @@ public partial class SettingsView : UserControl
 
     private void BackfillPreview_Click(object sender, RoutedEventArgs e)
     {
-        BackfillPreviewText.Text = "统计中…";
+        BackfillPreviewText.Text = LanguageManager.GetString("Settings_BackfillCounting");
         _ = Task.Run(() =>
         {
             try
             {
                 var q = BuildBackfillQueue();
-                Dispatcher.Invoke(() => BackfillPreviewText.Text = $"待补全约 {q.Count} 部（2020+ 且离线缓存覆盖不足）");
+                Dispatcher.Invoke(() => BackfillPreviewText.Text = string.Format(LanguageManager.GetString("Settings_BackfillPending"), q.Count));
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "统计待补全异常");
-                Dispatcher.Invoke(() => BackfillPreviewText.Text = "统计失败：" + ex.Message);
+                Dispatcher.Invoke(() => BackfillPreviewText.Text = string.Format(LanguageManager.GetString("Settings_CountFailed"), ex.Message));
             }
         });
     }
@@ -796,30 +798,30 @@ public partial class SettingsView : UserControl
         try
         {
             // 先在后台构建队列（避免界面卡顿）
-            BackfillProgressText.Text = "正在统计待补全影片…";
+            BackfillProgressText.Text = LanguageManager.GetString("Settings_BackfillCountingDetail");
             var queue = await Task.Run(BuildBackfillQueue, ct);
             if (queue.Count == 0)
             {
-                BackfillProgressText.Text = "没有需要补全的 2020+ 影片（离线缓存已覆盖或片库无 2020+ 影片）。";
+                BackfillProgressText.Text = LanguageManager.GetString("Settings_BackfillNothing");
                 return;
             }
-            BackfillProgressText.Text = $"开始慢慢补全，共 {queue.Count} 部（节奏很慢、遇封控即停）…";
+            BackfillProgressText.Text = string.Format(LanguageManager.GetString("Settings_BackfillStarted"), queue.Count);
             var report = await DoubanBackfillService.RunAsync(queue, progress, ct);
             if (ct.IsCancellationRequested)
-                BackfillProgressText.Text = $"已手动停止。完成 {report.Done}/{report.Total}（补全 {report.Filled}，跳过 {report.Skipped}）。";
+                BackfillProgressText.Text = string.Format(LanguageManager.GetString("Settings_BackfillStoppedReport"), report.Done, report.Total, report.Filled, report.Skipped);
             else if (report.StoppedByThrottle)
-                BackfillProgressText.Text = $"⚠ {report.Error} 本次完成 {report.Done}/{report.Total}（补全 {report.Filled}）。可稍后点“开始”继续。";
+                BackfillProgressText.Text = string.Format(LanguageManager.GetString("Settings_BackfillBlockedReport"), report.Error, report.Done, report.Total, report.Filled);
             else
-                BackfillProgressText.Text = $"完成：{report.Done}/{report.Total}（补全 {report.Filled}，跳过 {report.Skipped}）。{(report.Error ?? "")}";
+                BackfillProgressText.Text = string.Format(LanguageManager.GetString("Settings_BackfillDoneReport"), report.Done, report.Total, report.Filled, report.Skipped, report.Error ?? "");
         }
         catch (OperationCanceledException)
         {
-            BackfillProgressText.Text = "已停止。";
+            BackfillProgressText.Text = LanguageManager.GetString("Settings_BackfillStopped");
         }
         catch (Exception ex)
         {
             Log.Error(ex, "慢慢补全异常");
-            BackfillProgressText.Text = "补全异常：" + ex.Message;
+            BackfillProgressText.Text = string.Format(LanguageManager.GetString("Settings_BackfillFailed"), ex.Message);
         }
         finally
         {
@@ -832,7 +834,7 @@ public partial class SettingsView : UserControl
     private void StopBackfill_Click(object sender, RoutedEventArgs e)
     {
         _backfillCts?.Cancel();
-        BackfillProgressText.Text = "正在停止…";
+        BackfillProgressText.Text = LanguageManager.GetString("Settings_BackfillStopping");
     }
 
     #endregion

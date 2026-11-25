@@ -39,9 +39,11 @@ public partial class CategoryTagManageView : UserControl
                   new TagService(new TagRepository(_context)));
         Loaded += async (s, e) => await InitializeAsync();
         // 每次进入页面刷新分类/标签树（PreWarm 预热后 Loaded 只触发一次，同款修复见 Dashboard/Calendar）
+        // 推迟到首帧之后：SQLite 的 async 实为同步，直接刷会把查询压在 UI 线程（实测多等 ~0.9s）。
         IsVisibleChanged += (s, e) =>
         {
-            if (IsVisible && _isInitialized) _ = RefreshAsync();
+            if (IsVisible && _isInitialized)
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = RefreshAsync());
         };
     }
 

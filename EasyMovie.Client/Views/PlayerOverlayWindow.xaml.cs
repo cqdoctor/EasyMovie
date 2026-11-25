@@ -197,7 +197,7 @@ public partial class PlayerOverlayWindow : Window
     private void Aspect_Click(object sender, RoutedEventArgs e)
     {
         var label = _host.CycleAspectMode();
-        AspectTooltipText.Text = $"画面比例：{label}";
+        AspectTooltipText.Text = string.Format(LanguageManager.GetString("Player_AspectTooltip"), label);
         AspectTooltip.Visibility = Visibility.Visible;
         // 1.5 秒后隐藏提示
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
@@ -417,7 +417,7 @@ public partial class PlayerOverlayWindow : Window
     public void ShowSubtitleTracks((int Id, string Name)[] tracks, int currentId, long delayUs)
     {
         SubtitleTrackList.Children.Clear();
-        SubtitleTrackList.Children.Add(MakeTrackRadio("关闭字幕", -1, currentId == -1,
+        SubtitleTrackList.Children.Add(MakeTrackRadio(LanguageManager.GetString("Player_SubtitleOff"), -1, currentId == -1,
             id => _host.SetSubtitleTrack(id)));
         foreach (var t in tracks)
             SubtitleTrackList.Children.Add(MakeTrackRadio(t.Name, t.Id, t.Id == currentId,
@@ -536,10 +536,10 @@ public partial class PlayerOverlayWindow : Window
     {
         _host.RequestSetDecoder(mode);
         UpdateDecoderButtons(mode);
-        string tip = mode == DecoderSettings.Mode.Software ? "软件解码（无白块，CPU 占用高）"
-                   : mode == DecoderSettings.Mode.Hardware ? "硬件解码（流畅，部分 GPU 可能白块）"
-                   : "自动解码（由 VLC 选择）";
-        ShowToast($"解码模式：{tip}（重新播放后生效）");
+        string tip = mode == DecoderSettings.Mode.Software ? LanguageManager.GetString("Player_DecoderSoftwareTip")
+                   : mode == DecoderSettings.Mode.Hardware ? LanguageManager.GetString("Player_DecoderHardwareTip")
+                   : LanguageManager.GetString("Player_DecoderAutoTip");
+        ShowToast(string.Format(LanguageManager.GetString("Player_DecoderToast"), tip));
     }
 
     private void UpdateDecoderButtons(DecoderSettings.Mode mode)
@@ -678,7 +678,7 @@ public partial class PlayerOverlayWindow : Window
             btn.Click += (s, e) =>
             {
                 _listeningAction = action;
-                btn.Content = "按下新键…";
+                btn.Content = LanguageManager.GetString("Player_PressNewKey");
             };
             Grid.SetColumn(label, 0);
             Grid.SetColumn(btn, 1);

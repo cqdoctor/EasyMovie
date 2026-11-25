@@ -101,13 +101,70 @@ public partial class App : Application
     [ModuleInitializer]
     public static void ModuleInit() => LogStartup($"CLR模块已加载(极早期, PID={Environment.ProcessId})");
 
+    /// <summary>
+    /// 语言资源解析探测（--probe-lang）。逐层拆解 Application.TryFindResource 的失败位置：
+    /// 1) 合并了哪些字典、各自 Source 与可枚举条目数（区分"字典没进来" vs "延迟节点起不来"）；
+    /// 2) 逐键 GetString，命中返回真实值，未命中会原样返回 key（这也是判断缺失的依据）；
+    /// 3) 对字符串字典直接取 key，绕开 Application 的递归查找，定位是字典内容问题还是查找链路问题。
+    /// </summary>
+    private static void RunLanguageProbe()
+    {
+        var app = Current;
+        var merged = app.Resources.MergedDictionaries;
+        LogStartup($"[PROBE] ResourceAssembly={ResourceAssembly?.GetName().Name} 合并字典数={merged.Count}");
+        for (int i = 0; i < merged.Count; i++)
+        {
+            var d = merged[i];
+            string cnt;
+            try { cnt = d.Count.ToString(); }
+            catch (Exception ex) { cnt = $"枚举失败:{ex.GetType().Name}"; }
+            LogStartup($"[PROBE]   [{i}] {d.Source?.OriginalString ?? "(无Source " + d.GetType().Name + ")"} 条目={cnt}");
+        }
+
+        foreach (var key in new[] { "Msg_YearMonth", "Msg_MonthUnit", "Msg_MinuteSuffix", "Msg_PageInfo", "Msg_CrashTitle" })
+        {
+            try
+            {
+                var v = LanguageManager.GetString(key);
+                LogStartup($"[PROBE] GetString({key}) => '{(v == key ? "<未命中,返回key>" : v)}'");
+            }
+            catch (Exception ex)
+            {
+                LogStartup($"[PROBE] GetString({key}) => 抛 {ex.GetType().Name}: {ex.Message}");
+                LogStartup($"[PROBE]   at {ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}");
+            }
+        }
+
+        // 直接在字符串字典上取值：若这里能成，说明"字典没问题、是 Application 查找链路的问题"。
+        var strDict = merged.FirstOrDefault(d => d.Source?.OriginalString.Contains("Strings/Strings.", StringComparison.OrdinalIgnoreCase) == true);
+        LogStartup($"[PROBE] 字符串字典={(strDict == null ? "未找到" : strDict.Source!.OriginalString)}");
+        if (strDict != null)
+        {
+            foreach (var key in new[] { "Msg_YearMonth", "Msg_CrashTitle" })
+            {
+                try
+                {
+                    var v = strDict[key];
+                    LogStartup($"[PROBE] dict[{key}] => '{v ?? "<null>"}'");
+                }
+                catch (Exception ex)
+                {
+                    LogStartup($"[PROBE] dict[{key}] => 抛 {ex.GetType().Name}: {ex.Message}");
+                    LogStartup($"[PROBE]   at {ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}");
+                }
+            }
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // ===== 单实例保护 =====
         // 多个 exe 副本会共享同一 AppData（DB / settings.json / 标志文件），互相争抢会导致
         // "Access to the path '...settings.json' is denied" 与严重卡顿（已在日志中实证）。
         // 使用全局命名互斥体：若已有实例持有，则当前实例直接退出，避免重复争抢。
-        _singleInstanceMutex = new Mutex(true, @"Global\EasyMovie_SingleInstance", out var createdNew);
+        // 诊断模式（--probe-lang）用独立互斥体名，避免用户正在使用的实例把探测进程挡回去
+        var isLangProbe = e.Args.Contains("--probe-lang");
+        _singleInstanceMutex = new Mutex(true, isLangProbe ? @"Global\EasyMovie_LangProbe" : @"Global\EasyMovie_SingleInstance", out var createdNew);
         if (!createdNew)
         {
             LogStartup($"已有实例运行，本实例退出 (PID={Environment.ProcessId})");
@@ -167,6 +224,16 @@ public partial class App : Application
         // 初始化语言
         LanguageManager.Initialize();
         LogStartup("语言初始化完成");
+
+        // ── 诊断开关：--probe-lang 只做语言资源解析探测后退出（不建窗口）──
+        // 背景：2026-11-25 启动崩溃 NRE 在 Application.TryFindResource → XAML 延迟节点实例化，
+        // 堆栈落在 DefaultBinder.BindToMethod，无法从源码直接判断是字典缺失还是延迟节点损坏。
+        if (e.Args.Contains("--probe-lang"))
+        {
+            RunLanguageProbe();
+            Shutdown();
+            return;
+        }
 
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Information()

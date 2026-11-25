@@ -90,7 +90,7 @@ public partial class AIRecommendationView : UserControl
 1. 根据用户用自然语言描述的需求，从上述电影库中推荐合适的电影
 2. 推荐时说明推荐理由（如：同导演、同类型、评分高、符合用户口味等）
 3. 如果用户想看库中没有的类型，可以从高分未看或同类电影中推荐
-4. 回复格式友好，使用中文，适当使用 emoji 让对话更生动
+4. 回复格式友好，适当使用 emoji 让对话更生动；**回答语言必须与用户界面语言一致**（当前界面语言：{LanguageManager.CurrentLanguage}），界面是英文就用英文回答
 5. 如果库中没有合适的电影，诚实告知并建议可以从"在线搜索"添加新电影
 6. 回答简洁，每次最多推荐 5 部电影
 
@@ -102,7 +102,7 @@ public partial class AIRecommendationView : UserControl
         }
         catch
         {
-            _cachedSystemPrompt = "你是 EasyMovie 的 AI 电影推荐助手，帮助用户从电影库中推荐合适的电影。";
+            _cachedSystemPrompt = LanguageManager.GetString("Ai_PromptFallback");
         }
     }
 
@@ -161,7 +161,7 @@ public partial class AIRecommendationView : UserControl
 
         try
         {
-            var systemPrompt = _cachedSystemPrompt ?? "你是 EasyMovie 的 AI 电影推荐助手。";
+            var systemPrompt = _cachedSystemPrompt ?? LanguageManager.GetString("Ai_PromptFallbackShort");
             await foreach (var chunk in _aiService.ChatStreamAsync(systemPrompt, message, _chatHistory))
             {
                 aiContent += chunk;

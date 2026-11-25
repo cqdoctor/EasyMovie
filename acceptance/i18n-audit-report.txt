@@ -1,0 +1,358 @@
+================ XAML 硬编码中文（会直接渲染）================
+
+EasyMovie.Client\Views\SettingsView.xaml  (67)
+    17  [attr Text] "外观"
+    20  [attr Text] "暗夜紫"
+    23  [attr Text] "蓝海"
+    26  [attr Text] "森林"
+    29  [attr Text] "日落"
+    32  [attr Text] "亮白"
+    44  [attr Text] "中文"
+    44  [attr Text] "简体中文"
+    60  [attr materialDesign:HintAssist.Hint] "TMDB API Key（可选，免费申请）"
+    61  [attr ToolTip] "如何获取 TMDB API Key"
+    65  [attr Text] "如何获取 TMDB API Key："
+    66  [attr Text] "1. 打开 https://www.themoviedb.org/settings/api"
+    67  [attr Text] "2. 注册/登录 TMDB 账号"
+    68  [attr Text] "3. 点击「创建」申请 API Key"
+    69  [attr Text] "4. 选择「Developer」类型，填写用途说明"
+    70  [attr Text] "5. 复制生成的 API Key (v3 auth)"
+    72  [attr Text] "温馨提示：TMDB API Key 免费申请，无需付费"
+    85  [attr ToolTip] "如何获取豆瓣 Cookie"
+    90  [attr Text] "如何获取豆瓣 Cookie："
+    92  [attr Text] "方法一（推荐）："
+    93  [attr Text] "1. 用浏览器打开 https://movie.douban.com 并登录"
+    94  [attr Text] "2. 按 F12 打开开发者工具"
+    95  [attr Text] "3. 切换到「应用程序」(Application) 标签"
+    96  [attr Text] "4. 左侧选择「Cookies」→「movie.douban.com」"
+    97  [attr Text] "5. 找到名为「dbcl2」的 Cookie，复制完整的值"
+    99  [attr Text] "方法二：从请求头复制"
+   100  [attr Text] "1. 按 F12 → Network（网络）标签"
+   101  [attr Text] "2. 在豆瓣搜索任意电影"
+   102  [attr Text] "3. 点击任意请求，在 Request Headers 中找到 Cookie 字段"
+   103  [attr Text] "4. 复制整段 Cookie 值粘贴到此处"
+   105  [attr Text] "温馨提示：Cookie 包含登录信息，请勿分享给他人。如果多个值，请复制完整的 Cookie 字符串。"
+   112  [attr materialDesign:HintAssist.Hint] "OMDb API Key（可选，免费申请）"
+   113  [attr ToolTip] "如何获取 OMDb API Key"
+   117  [attr Text] "如何获取 OMDb API Key："
+   118  [attr Text] "1. 打开 https://www.omdbapi.com/apikey.aspx"
+   119  [attr Text] "2. 选择 Free 类型（每天 1000 次请求）"
+   120  [attr Text] "3. 填写邮箱，提交申请"
+   121  [attr Text] "4. 到邮箱查收 API Key"
+   123  [attr Text] "温馨提示：OMDb 无需代理即可访问，作为豆瓣/TMDB 之外的兜底数据源"
+   171  [attr Content] "智谱GLM"
+   172  [attr Content] "通义千问"
+   173  [attr Content] "百度文心"
+   175  [attr Content] "豆包 (字节)"
+   176  [attr Content] "Ollama (本地)"
+   288  [attr Text] "离线元数据缓存（豆瓣预种子）"
+   289  [attr Text] "导入豆瓣离线数据集（如 csuldw 14万集 movies.csv），离线兜底匹配影片元数据，首次导入可大幅减少联网请求。仅本地读取，不上传。"
+   291  [attr materialDesign:HintAssist.Hint] "豆瓣 movies.csv 路径"
+   292  [attr Content] "选择文件"
+   295  [attr Text] "最低评分"
+   297  [attr Text] "最低评价数"
+   299  [attr Content] "导入种子"
+   308  [attr Text] "慢慢补全 2020+ 元数据（豆瓣·慢速防封）"
+   309  [attr Text] "仅对片库中 2020 年后、且离线缓存字段缺失的影片，按很慢的节奏（默认每部间隔 12 秒、每日上限 50 次）从豆瓣取回并写入离线缓存。一旦检测到封控信号立即安全停止，绝不重试
+   311  [attr Content] "统计待补全"
+   312  [attr Content] "开始慢慢补全"
+   313  [attr Content] "停止"
+   344  [attr Text] "文件夹监控"
+   345  [attr Content] "启用"
+   347  [attr Text] "未启用"
+   350  [attr Text] "监控指定目录，检测新增视频文件（.mp4 .mkv .avi 等）"
+   353  [attr Content] "+ 添加目录"
+   355  [attr Content] "− 移除"
+   357  [attr Content] "从电影库提取"
+   358  [attr ToolTip] "扫描所有电影的文件路径，自动提取目录加入监控"
+   359  [attr Content] "扫描现有文件"
+   360  [attr ToolTip] "立即扫描监控目录中的现有视频文件"
+   401  [attr Text] "此产品使用 TMDB API，但未获得 TMDB 认可或认证。"
+
+EasyMovie.Client\Views\PlayerOverlayWindow.xaml  (32)
+    64  [attr Text] "全屏 (F)"
+   171  [attr Text] "字幕 (S截图 / C倍速 / ,.，调延迟)"
+   181  [attr Text] "音轨"
+   192  [attr Text] "倍速 (C)"
+   207  [attr Text] "截图 (S)"
+   219  [attr Text] "原始"
+   223  [attr Text] "画面比例（点击循环：原始 / 铺满 / 16:9 / 4:3）"
+   245  [attr Text] "更多功能"
+   256  [attr Text] "AB 循环（点击：设A → 设B → 清除）"
+   268  [attr Text] "字幕"
+   285  [attr Text] "音画同步"
+   307  [attr Text] "音轨"
+   334  [attr Text] "画面增强"
+   338  [attr Text] "编码信息"
+   342  [attr Text] "逐帧播放"
+   346  [attr Text] "设 A 点"
+   350  [attr Text] "设 B 点"
+   354  [attr Text] "清除 AB"
+   358  [attr Text] "迷你模式"
+   362  [attr Text] "快捷键"
+   365  [attr Text] "解码模式（重新播放后生效）"
+   370  [attr Text] "软件"
+   374  [attr Text] "硬件"
+   378  [attr Text] "自动"
+   393  [attr Text] "自定义快捷键（点击右侧按键后按下新键）"
+   406  [attr Text] "画面增强"
+   411  [attr Text] "亮度"
+   420  [attr Text] "对比"
+   429  [attr Text] "饱和"
+   438  [attr Text] "色相"
+   447  [attr Text] "伽马"
+   455  [attr Text] "重置"
+
+EasyMovie.Client\Views\AIRecommendationView.xaml  (10)
+    48  [attr Tag] "今晚想看一部悬疑片"
+    54  [attr Tag] "推荐一部评分高的科幻片"
+    60  [attr Tag] "我最近看了很多动作片，有什么推荐？"
+    66  [attr Tag] "推荐一部轻松搞笑的喜剧"
+    72  [attr Tag] "我收藏的电影里有哪些还没看？"
+    50  [text (元素文本)] "🔍 推荐一部悬疑片"
+    56  [text (元素文本)] "🚀 推荐高评分科幻片"
+    62  [text (元素文本)] "💥 我看了很多动作片，推荐类似"
+    68  [text (元素文本)] "😂 推荐一部喜剧片"
+    74  [text (元素文本)] "⭐ 我收藏的哪些还没看？"
+
+EasyMovie.Client\Views\MovieListView.xaml  (1)
+   546  [attr Text] "⭐收藏"
+
+EasyMovie.Client\Views\WatchCalendarView.xaml  (1)
+    44  [attr Text] "2026年6月"
+
+================ C# 里的中文字面量 ================
+
+EasyMovie.Client\Views\SettingsView.xaml.cs  UI=40 待判=14 非UI(日志/异常等,已排除)=6
+   128  [ui] " — 点 ? 查看教程"   << NetworkStatusText.Text = "⚠ " + string.Join("，", parts) + " — 点 ? 查看教程
+   130  [ui] "✅ 已配置"   << NetworkStatusText.Text = "✅ 已配置";
+   140  [ui] "SettingsView 操作异常"   << try { var dlg = new OpenFolderDialog { Title = LanguageManager.GetStri
+   438  [ui] "监控中 ({AppSettings.MonitoredFolders.Count} 个目录)"   << FolderMonitorStatus.Text = $"监控中 ({AppSettings.MonitoredFolders.Count}
+   440  [ui] "未启用"   << FolderMonitorStatus.Text = "未启用";
+   495  [ui] "正在同步…"   << AutoSyncStatus.Text = LanguageManager.GetString("Sync_Running") ?? "正在
+   500  [ui] "同步失败："   << AutoSyncStatus.Text = "同步失败：" + ex.Message;
+   546  [ui] "请先启用文件夹监控并添加监控目录"   << AppMessageBox.ShowInfo("请先启用文件夹监控并添加监控目录", "提示");
+   546  [ui] "提示"   << AppMessageBox.ShowInfo("请先启用文件夹监控并添加监控目录", "提示");
+   567  [ui] "监控目录中未发现视频文件"   << AppMessageBox.ShowInfo("监控目录中未发现视频文件", "扫描结果");
+   567  [ui] "扫描结果"   << AppMessageBox.ShowInfo("监控目录中未发现视频文件", "扫描结果");
+   583  [ui] "发现 {foundFiles.Count} 个视频文件，但均已导入"   << AppMessageBox.ShowInfo($"发现 {foundFiles.Count} 个视频文件，但均已导入", "扫描结果");
+   583  [ui] "扫描结果"   << AppMessageBox.ShowInfo($"发现 {foundFiles.Count} 个视频文件，但均已导入", "扫描结果");
+   625  [ui] "成功导入 {imported} 个电影"   << AppMessageBox.ShowInfo($"成功导入 {imported} 个电影", "扫描结果");
+   625  [ui] "扫描结果"   << AppMessageBox.ShowInfo($"成功导入 {imported} 个电影", "扫描结果");
+   629  [ui] "导入失败: {ex.Message}"   << AppMessageBox.ShowError($"导入失败: {ex.Message}");
+   665  [ui] "已添加 {added} 个目录到监控列表"   << AppMessageBox.ShowInfo($"已添加 {added} 个目录到监控列表", "文件夹监控");
+   665  [ui] "文件夹监控"   << AppMessageBox.ShowInfo($"已添加 {added} 个目录到监控列表", "文件夹监控");
+   669  [ui] "所有电影目录已在监控列表中"   << AppMessageBox.ShowInfo("所有电影目录已在监控列表中", "文件夹监控");
+   669  [ui] "文件夹监控"   << AppMessageBox.ShowInfo("所有电影目录已在监控列表中", "文件夹监控");
+   674  [ui] "提取失败: {ex.Message}"   << AppMessageBox.ShowError($"提取失败: {ex.Message}");
+   697  [ui] "请先选择有效的豆瓣 movies.csv 文件"   << AppMessageBox.ShowInfo("请先选择有效的豆瓣 movies.csv 文件", "导入离线种子");
+   697  [ui] "导入离线种子"   << AppMessageBox.ShowInfo("请先选择有效的豆瓣 movies.csv 文件", "导入离线种子");
+   708  [ui] "正在导入，请稍候…（仅本地读取）"   << SeedProgressText.Text = "正在导入，请稍候…（仅本地读取）";
+   709  [ui] "{p.Message}（已处理 {p.Done} 行）"   << var progress = new Progress<SeedImporter.SeedProgress>(p => SeedProgre
+   715  [ui] "导入失败："   << SeedProgressText.Text = "导入失败：" + report.Error;
+   722  [ui] "导入完成：新增 {report.Inserted} 条，缓存库约 {LocalMovieCache.Count()} 部"   << SeedProgressText.Text = $"导入完成：新增 {report.Inserted} 条，缓存库约 {LocalMovie
+   728  [ui] "导入失败："   << SeedProgressText.Text = "导入失败：" + ex.Message;
+   773  [ui] "统计中…"   << BackfillPreviewText.Text = "统计中…";
+   779  [ui] "待补全约 {q.Count} 部（2020+ 且离线缓存覆盖不足）"   << Dispatcher.Invoke(() => BackfillPreviewText.Text = $"待补全约 {q.Count} 部（
+   784  [ui] "统计失败："   << Dispatcher.Invoke(() => BackfillPreviewText.Text = "统计失败：" + ex.Messag
+   799  [ui] "正在统计待补全影片…"   << BackfillProgressText.Text = "正在统计待补全影片…";
+   803  [ui] "没有需要补全的 2020+ 影片（离线缓存已覆盖或片库无 2020+ 影片）。"   << BackfillProgressText.Text = "没有需要补全的 2020+ 影片（离线缓存已覆盖或片库无 2020+ 影片）。";
+   806  [ui] "开始慢慢补全，共 {queue.Count} 部（节奏很慢、遇封控即停）…"   << BackfillProgressText.Text = $"开始慢慢补全，共 {queue.Count} 部（节奏很慢、遇封控即停）…";
+   809  [ui] "已手动停止。完成 {report.Done}/{report.Total}（补全 {report.Filled}，跳过 {report.Skipped}）。"   << BackfillProgressText.Text = $"已手动停止。完成 {report.Done}/{report.Total}（补全
+   811  [ui] "⚠ {report.Error} 本次完成 {report.Done}/{report.Total}（补全 {report.Filled}）。可稍后点“开始”继续。"   << BackfillProgressText.Text = $"⚠ {report.Error} 本次完成 {report.Done}/{rep
+   813  [ui] "完成：{report.Done}/{report.Total}（补全 {report.Filled}，跳过 {report.Skipped}）。{(report.Error ??   << BackfillProgressText.Text = $"完成：{report.Done}/{report.Total}（补全 {repo
+   817  [ui] "已停止。"   << BackfillProgressText.Text = "已停止。";
+   822  [ui] "补全异常："   << BackfillProgressText.Text = "补全异常：" + ex.Message;
+   835  [ui] "正在停止…"   << BackfillProgressText.Text = "正在停止…";
+   121  [unknown] "TMDB 未配置"   ?? parts.Add("TMDB 未配置");
+   123  [unknown] "豆瓣 Cookie 未配置"   ?? parts.Add("豆瓣 Cookie 未配置");
+   125  [unknown] "OMDb 未配置"   ?? parts.Add("OMDb 未配置");
+   405  [unknown] "你好，请简单介绍一下你自己。"   ?? await foreach (var chunk in svc.ChatStreamAsync("你好，请简单介绍一下你自己。", "你好"
+   405  [unknown] "你好"   ?? await foreach (var chunk in svc.ChatStreamAsync("你好，请简单介绍一下你自己。", "你好"
+   512  [unknown] "选择要监控的文件夹"   ?? var dlg = new OpenFolderDialog { Title = "选择要监控的文件夹" };
+   588  [unknown] "发现 {newFiles.Count} 个未导入的视频文件，是否立即导入？\\n\\n"   ?? $"发现 {newFiles.Count} 个未导入的视频文件，是否立即导入？\n\n" +
+   590  [unknown] "\\n... 还有 {newFiles.Count - 10} 个文件"   ?? (newFiles.Count > 10 ? $"\n... 还有 {newFiles.Count - 10} 个文件" : ""),
+   591  [unknown] "扫描结果"   ?? "扫描结果"))
+   623  [unknown] "已导入 {imported} 个新电影"   ?? mw.SetStatus($"已导入 {imported} 个新电影", false);
+   686  [unknown] "CSV 文件|*.csv|所有文件|*.*"   ?? var d = new OpenFileDialog { Filter = "CSV 文件|*.csv|所有文件|*.*", Title =
+   686  [unknown] "选择豆瓣 movies.csv"   ?? var d = new OpenFileDialog { Filter = "CSV 文件|*.csv|所有文件|*.*", Title =
+   720  [unknown] "导入完成：共读取 {report.TotalRows} 行，新增 {report.Inserted} 条，跳过(空/重复) {report.Skipped} 条，过滤(低分/冷门   ?? $"导入完成：共读取 {report.TotalRows} 行，新增 {report.Inserted} 条，跳过(空/重复) {repor
+   721  [unknown] "导入离线种子"   ?? "导入离线种子");
+
+EasyMovie.Client\Views\MovieListView.xaml.cs  UI=5 待判=34 非UI(日志/异常等,已排除)=30
+  1147  [ui] "确定删除？"   << if (sender is Button b && b.Tag is int id && AppMessageBox.Confirm("确定
+  1147  [ui] "确认"   << if (sender is Button b && b.Tag is int id && AppMessageBox.Confirm("确定
+  1419  [ui] "所有电影已有信息"   << if (needFetch.Count == 0) { AppMessageBox.ShowInfo("所有电影已有信息"); return
+  1826  [ui] "请选择有效文件夹"   << if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) { AppMessag
+  1915  [ui] "导入失败: "   << catch (Exception ex) { _mainWindow?.ClearStatus(); AppMessageBox.ShowE
+   929  [unknown] "添加电影"   ?? var w = CreateThemedWindow(movieId == 0 ? "添加电影" : "电影详情", 700, 780);
+   929  [unknown] "电影详情"   ?? var w = CreateThemedWindow(movieId == 0 ? "添加电影" : "电影详情", 700, 780);
+  1104  [unknown] "在线搜索"   ?? var w = CreateThemedWindow("在线搜索", 800, 650);
+  1206  [unknown] "未看"   ?? WatchStatus.NotWatched => "未看",
+  1207  [unknown] "🕐 想看"   ?? WatchStatus.WantToWatch => "🕐 想看",
+  1208  [unknown] "✅ 已看"   ?? WatchStatus.Watched => "✅ 已看",
+  1263  [unknown] "获取信息中..."   ?? _mainWindow?.SetStatus("获取信息中...", true);
+  1272  [unknown] "{currentStatus}（已搜索 {elapsed} 秒...）"   ?? _mainWindow?.SetStatus($"{currentStatus}（已搜索 {elapsed} 秒...）", true);
+  1287  [unknown] "电影不存在"   ?? if (m == null || string.IsNullOrWhiteSpace(m.Title)) { _mainWindow?.Se
+  1303  [unknown] "手动搜索"   ?? var dlg = CreateThemedWindow("手动搜索", 450, 200);
+  1304  [unknown] "所有数据源均未找到电影信息。\\n请输入搜索关键词（中文名/英文名/导演名）："   ?? var tb = new TextBlock { Text = "所有数据源均未找到电影信息。\n请输入搜索关键词（中文名/英文名/导演名）
+  1309  [unknown] "搜索"   ?? var okBtn = new Button { Content = "搜索", Width = 80, Height = 30, Marg
+  1310  [unknown] "取消"   ?? var cancelBtn = new Button { Content = "取消", Width = 80, Height = 30, 
+  1330  [unknown] "❌ 未找到: "   ?? if (info == null) { _mainWindow?.SetStatus("❌ 未找到: " + m.Title + "（豆瓣/
+  1330  [unknown] "（豆瓣/TMDB/OMDb/百度百科均无结果）"   ?? if (info == null) { _mainWindow?.SetStatus("❌ 未找到: " + m.Title + "（豆瓣/
+  1390  [unknown] "✅ 已更新("   ?? _mainWindow?.ShowMovieDetail(m); await LoadMoviesAsync(); await Refres
+  1391  [unknown] "ℹ️ 无需更新: "   ?? else if (!wasIncomplete) _mainWindow?.SetStatus("ℹ️ 无需更新: " + m.Title)
+  1393  [unknown] "❌ 搜索超时（60秒），请检查网络或代理设置"   ?? catch (OperationCanceledException) { _mainWindow?.SetStatus("❌ 搜索超时（60
+  1421  [unknown] "正在搜索 {needFetch.Count} 部电影，请稍候..."   ?? _mainWindow?.SetStatus($"正在搜索 {needFetch.Count} 部电影，请稍候...", true);
+  1444  [unknown] "已获取 {d}/{total} (失败{f}，配额跳过{q})..."   ?? ? $"已获取 {d}/{total} (失败{f}，配额跳过{q})..."
+  1445  [unknown] "已获取 {d}/{total} (失败{f})..."   ?? : $"已获取 {d}/{total} (失败{f})...", true));
+  1583  [unknown] "正在保存 {updatedMovies.Count} 部电影..."   ?? _mainWindow?.SetStatus($"正在保存 {updatedMovies.Count} 部电影...", true);
+  1604  [unknown] "正在保存 {doneInSave}/{totalToSave} 部电影..."   ?? _mainWindow?.SetStatus($"正在保存 {doneInSave}/{totalToSave} 部电影...", true
+  1608  [unknown] "获取完成: {done} 成功, {failed} 失败, {quotaSkipped} 配额跳过（豆瓣搜索门控，稍后重试）"   ?? ? $"获取完成: {done} 成功, {failed} 失败, {quotaSkipped} 配额跳过（豆瓣搜索门控，稍后重试）"
+  1609  [unknown] "获取完成: {done} 成功, {failed} 失败"   ?? : $"获取完成: {done} 成功, {failed} 失败", false);
+  1726  [unknown] "包含同年缺佐证"   ?? "包含同年缺佐证"));
+  1777  [unknown] "《{r.Title}》id={r.ExternalId} 相似度={r.Score:0.00} 年差={r.YearDiff} 原因={r.Reason}"   ?? .Select(r => $"《{r.Title}》id={r.ExternalId} 相似度={r.Score:0.00} 年差={r.Y
+  1786  [unknown] "软校验"   ?? => reason.StartsWith("软校验", StringComparison.Ordinal) ? 0
+  1787  [unknown] "缺佐证"   ?? : reason.Contains("缺佐证", StringComparison.Ordinal) ? 1
+  1788  [unknown] "相似度"   ?? : reason.Contains("相似度", StringComparison.Ordinal) ? 2
+  1823  [unknown] "选择包含视频文件的文件夹"   ?? var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "选择包含视频文件的文件夹
+  1828  [unknown] "批量获取中..."   ?? _mainWindow?.SetStatus("批量获取中...", true);
+  1837  [unknown] ") 跳过重复: "   ?? if (existingPaths.Contains(files[i])) { _mainWindow?.SetStatus("(" + (
+  1868  [unknown] "获取信息 ("   ?? _mainWindow?.SetStatus("获取信息 (" + (++done) + "/" + addedIds.Count + ")
+
+EasyMovie.Client\DbHelper.cs  UI=0 待判=24 非UI(日志/异常等,已排除)=17
+   518  [unknown] "动作"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "喜剧"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "剧情"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "科幻"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "恐怖"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "爱情"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "悬疑"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "惊悚"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   519  [unknown] "动画"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "冒险"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "奇幻"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "犯罪"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "纪录片"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "战争"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "传记"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "历史"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   520  [unknown] "音乐"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "家庭"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "西部"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "短片"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "武侠"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "古装"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "灾难"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "黑色幽默"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+
+EasyMovie.Client\Views\VideoPlayerHost.xaml.cs  UI=1 待判=19 非UI(日志/异常等,已排除)=9
+   518  [ui] "播放失败: {ex.Message}"   << AppMessageBox.ShowError($"播放失败: {ex.Message}");
+   284  [unknown] "铺满"   ?? "fill" => "铺满",
+   287  [unknown] "原始比例"   ?? _ => "原始比例"
+   293  [unknown] "铺满"   ?? "fill" => "铺满",
+   296  [unknown] "原始"   ?? _ => "原始"
+  1078  [unknown] "截图已保存：{path}"   ?? _overlay?.ShowToast($"截图已保存：{path}");
+  1114  [unknown] "轨 {t.Id}"   ?? .Select(t => (t.Id, t.Name ?? $"轨 {t.Id}")).ToArray();
+  1126  [unknown] "轨 {t.Id}"   ?? .Select(t => (t.Id, t.Name ?? $"轨 {t.Id}")).ToArray();
+  1130  [unknown] "轨 {t.Id}"   ?? => t.Description ?? t.Language ?? $"轨 {t.Id}";
+  1149  [unknown] "轨 {t.Id}"   ?? var tracks = desc.Select(t => (t.Id, t.Name ?? $"轨 {t.Id}")).ToArray()
+  1264  [unknown] "A 点：{FormatTimeSafe(_abA)}"   ?? _overlay?.ShowToast($"A 点：{FormatTimeSafe(_abA)}");
+  1272  [unknown] "B 点：{FormatTimeSafe(_abB)}"   ?? _overlay?.ShowToast($"B 点：{FormatTimeSafe(_abB)}");
+  1280  [unknown] "已清除 AB 重复"   ?? _overlay?.ShowToast("已清除 AB 重复");
+  1510  [unknown] "视频"   ?? list.Add(("视频", $"{codec} · {v.Width}×{v.Height}" + (fps > 0 ? $" · {f
+  1511  [unknown] "视频码率"   ?? if (t.Bitrate > 0) list.Add(("视频码率", $"{t.Bitrate / 1000.0:0.#} kbps")
+  1517  [unknown] "音频"   ?? list.Add(("音频", $"{codec} · {a.Channels}ch · {a.Rate / 1000.0:0.#} kHz
+  1521  [unknown] "字幕轨"   ?? list.Add(("字幕轨", t.Language ?? "未知语言"));
+  1521  [unknown] "未知语言"   ?? list.Add(("字幕轨", t.Language ?? "未知语言"));
+  1531  [unknown] "提示"   ?? if (list.Count == 0) list.Add(("提示", "媒体信息解析中，请稍后再试"));
+  1531  [unknown] "媒体信息解析中，请稍后再试"   ?? if (list.Count == 0) list.Add(("提示", "媒体信息解析中，请稍后再试"));
+
+EasyMovie.Client\Views\PlayerShortcuts.cs  UI=0 待判=16 非UI(日志/异常等,已排除)=2
+    93  [unknown] "播放/暂停"   ?? PlayerAction.TogglePlay => "播放/暂停",
+    94  [unknown] "截图"   ?? PlayerAction.Snapshot => "截图",
+    95  [unknown] "倍速"   ?? PlayerAction.CycleRate => "倍速",
+    96  [unknown] "字幕延迟 -"   ?? PlayerAction.SubtitleDelayMinus => "字幕延迟 -",
+    97  [unknown] "字幕延迟 +"   ?? PlayerAction.SubtitleDelayPlus => "字幕延迟 +",
+    98  [unknown] "音量 +"   ?? PlayerAction.VolumeUp => "音量 +",
+    99  [unknown] "音量 -"   ?? PlayerAction.VolumeDown => "音量 -",
+   100  [unknown] "静音"   ?? PlayerAction.Mute => "静音",
+   101  [unknown] "逐帧"   ?? PlayerAction.StepFrame => "逐帧",
+   102  [unknown] "编码信息"   ?? PlayerAction.Info => "编码信息",
+   103  [unknown] "画面增强"   ?? PlayerAction.Picture => "画面增强",
+   104  [unknown] "设 A 点"   ?? PlayerAction.AbA => "设 A 点",
+   105  [unknown] "设 B 点"   ?? PlayerAction.AbB => "设 B 点",
+   106  [unknown] "清除 AB"   ?? PlayerAction.AbClear => "清除 AB",
+   107  [unknown] "画面比例"   ?? PlayerAction.AspectCycle => "画面比例",
+   113  [unknown] "空格"   ?? Key.Space => "空格",
+
+EasyMovie.Client\Views\PlayerOverlayWindow.xaml.cs  UI=2 待判=5 非UI(日志/异常等,已排除)=0
+   200  [ui] "画面比例：{label}"   << AspectTooltipText.Text = $"画面比例：{label}";
+   681  [ui] "按下新键…"   << btn.Content = "按下新键…";
+   420  [unknown] "关闭字幕"   ?? SubtitleTrackList.Children.Add(MakeTrackRadio("关闭字幕", -1, currentId ==
+   539  [unknown] "软件解码（无白块，CPU 占用高）"   ?? string tip = mode == DecoderSettings.Mode.Software ? "软件解码（无白块，CPU 占用高
+   540  [unknown] "硬件解码（流畅，部分 GPU 可能白块）"   ?? : mode == DecoderSettings.Mode.Hardware ? "硬件解码（流畅，部分 GPU 可能白块）"
+   541  [unknown] "自动解码（由 VLC 选择）"   ?? : "自动解码（由 VLC 选择）";
+   542  [unknown] "解码模式：{tip}（重新播放后生效）"   ?? ShowToast($"解码模式：{tip}（重新播放后生效）");
+
+EasyMovie.Client\Views\MovieDetailView.xaml.cs  UI=0 待判=5 非UI(日志/异常等,已排除)=3
+   199  [unknown] "正在获取电影信息..."   ?? ShowFetchStatus("正在获取电影信息...");
+   215  [unknown] "未找到电影信息，请手动填写"   ?? if (info == null) { ShowFetchStatus("未找到电影信息，请手动填写"); await Task.Delay
+   249  [unknown] "已获取信息("   ?? ShowFetchStatus("已获取信息(" + source + ")，可点击保存");
+   249  [unknown] ")，可点击保存"   ?? ShowFetchStatus("已获取信息(" + source + ")，可点击保存");
+   251  [unknown] "搜索超时（60秒），请检查网络或代理"   ?? catch (OperationCanceledException) { ShowFetchStatus("搜索超时（60秒），请检查网络或
+
+EasyMovie.Client\MainWindow.xaml.cs  UI=1 待判=3 非UI(日志/异常等,已排除)=27
+   393  [ui] "已导入"   << if (StatusBarText.Text.Contains("已导入"))
+   203  [unknown] "[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] MainWindow.OnLoaded 触发（主窗口已创建并显示）\\n"   ?? $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] MainWindow.OnLoaded 触发（主窗口已
+   386  [unknown] "已导入: {title}"   ?? SetStatus($"已导入: {title}", false);
+   597  [unknown] "构造={ctorForLog}ms 到首帧={swForLog.ElapsedMilliseconds}ms"   ?? $"构造={ctorForLog}ms 到首帧={swForLog.ElapsedMilliseconds}ms");
+
+EasyMovie.Client\Views\AIRecommendationView.xaml.cs  UI=0 待判=4 非UI(日志/异常等,已排除)=1
+    83  [unknown] "想看"   ?? ### 用户标记"想看"的电影
+    94  [unknown] "在线搜索"   ?? 5. 如果库中没有合适的电影，诚实告知并建议可以从"在线搜索"添加新电影
+   105  [unknown] "你是 EasyMovie 的 AI 电影推荐助手，帮助用户从电影库中推荐合适的电影。"   ?? _cachedSystemPrompt = "你是 EasyMovie 的 AI 电影推荐助手，帮助用户从电影库中推荐合适的电影。";
+   164  [unknown] "你是 EasyMovie 的 AI 电影推荐助手。"   ?? var systemPrompt = _cachedSystemPrompt ?? "你是 EasyMovie 的 AI 电影推荐助手。";
+
+EasyMovie.Client\Views\LibVlcProvider.cs  UI=0 待判=4 非UI(日志/异常等,已排除)=5
+    73  [unknown] "解码模式变更且无使用者"   ?? idle?.DisposeNow("解码模式变更且无使用者");
+    75  [unknown] "LibVLC 核心已退场并立即释放"   ?? ? "LibVLC 核心已退场并立即释放"
+    76  [unknown] "LibVLC 核心已退场（等待最后一个使用者释放）"   ?? : "LibVLC 核心已退场（等待最后一个使用者释放）");
+    92  [unknown] "应用退出且无使用者"   ?? idle?.DisposeNow("应用退出且无使用者");
+
+EasyMovie.Client\Converters\Converters.cs  UI=0 待判=3 非UI(日志/异常等,已排除)=2
+    97  [unknown] "未看"   ?? Core.Enums.WatchStatus.NotWatched => "未看",
+    98  [unknown] "🕐 想看"   ?? Core.Enums.WatchStatus.WantToWatch => "🕐 想看",
+    99  [unknown] "✅ 已看"   ?? Core.Enums.WatchStatus.Watched => "✅ 已看",
+
+EasyMovie.Client\Services\MetadataSyncService.cs  UI=0 待判=3 非UI(日志/异常等,已排除)=5
+   101  [unknown] "没有可同步的电影（需先通过在线搜索绑定豆瓣/TMDB ID）"   ?? progress?.Report(LanguageManager.GetString("Sync_NoMovies") ?? "没有可同步的
+   135  [unknown] "已同步 {0}/{1}（更新 {2}，失败 {3}）"   ?? LanguageManager.GetString("Sync_Progress") ?? "已同步 {0}/{1}（更新 {2}，失败 {
+   140  [unknown] "同步完成：共 {0} 部，更新 {1} 部，失败 {2} 部"   ?? LanguageManager.GetString("Sync_Done") ?? "同步完成：共 {0} 部，更新 {1} 部，失败 {2
+
+EasyMovie.Client\Views\MovieNewsView.xaml.cs  UI=1 待判=1 非UI(日志/异常等,已排除)=2
+   188  [ui] "加载失败: {ex.Message}"   << empty.Text = $"加载失败: {ex.Message}";
+   129  [unknown] "未知分类"   ?? _ => MovieNewsResult.Fail("未知分类")
+
+EasyMovie.Client\Views\WatchHeatmapView.xaml.cs  UI=1 待判=1 非UI(日志/异常等,已排除)=0
+    71  [ui] "加载失败: {ex.Message}"   << SummaryText.Text = $"加载失败: {ex.Message}";
+   365  [unknown] "未知"   ?? Titles = string.Join(" / ", g.Select(w => TitleOf(w.MovieId) ?? "未知").
+
+EasyMovie.Client\App.xaml.cs  UI=0 待判=1 非UI(日志/异常等,已排除)=44
+   120  [unknown] "枚举失败:{ex.GetType().Name}"   ?? catch (Exception ex) { cnt = $"枚举失败:{ex.GetType().Name}"; }
+
+EasyMovie.Client\AppMessageBox.cs  UI=0 待判=1 非UI(日志/异常等,已排除)=0
+    27  [unknown] "确定"   ?? return Show(message, title ?? Str("Msg_Confirm"), true, "⚠️", Str("Msg
+
+EasyMovie.Client\Views\VideoPlayerHelper.cs  UI=1 待判=0 非UI(日志/异常等,已排除)=1
+    31  [ui] "播放器尚未就绪，请稍后再试。"   << AppMessageBox.ShowWarning("播放器尚未就绪，请稍后再试。", LanguageManager.GetString(
+
+EasyMovie.Client\Views\WatchCalendarView.xaml.cs  UI=0 待判=1 非UI(日志/异常等,已排除)=0
+   490  [unknown] " ({log.Rating}分)"   ?? if (log.Rating.HasValue) tooltipText += $" ({log.Rating}分)";
+
+EasyMovie.Client\Views\WatchDiaryView.xaml.cs  UI=0 待判=1 非UI(日志/异常等,已排除)=1
+   111  [unknown] "yyyy年MM月dd日 dddd"   ?? ? log.WatchDate.ToString("yyyy年MM月dd日 dddd", System.Globalization.Cult
+
+================ 汇总 ================
+XAML 命中（属性/文本）: 111 处，涉及 5 个文件
+C# UI 命中: 52 处；待人工判定: 140 处；已排除的非 UI: 186 处

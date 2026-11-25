@@ -1,0 +1,31 @@
+{
+  "file": "EasyMovie.Client/Views/AIRecommendationView.xaml",
+  "pairs": [
+    { "from": "Tag=\"今晚想看一部悬疑片\"", "to": "Tag=\"{DynamicResource Ai_Sug1Prompt}\"" },
+    { "from": "                                    FontSize=\"13\">\n                                🔍 推荐一部悬疑片", "to": "                                    FontSize=\"13\" Content=\"{DynamicResource Ai_Sug1Label}\">" },
+
+    { "from": "Tag=\"推荐一部评分高的科幻片\"", "to": "Tag=\"{DynamicResource Ai_Sug2Prompt}\"" },
+    { "from": "                                    FontSize=\"13\">\n                                🚀 推荐高评分科幻片", "to": "                                    FontSize=\"13\" Content=\"{DynamicResource Ai_Sug2Label}\">" },
+
+    { "from": "Tag=\"我最近看了很多动作片，有什么推荐？\"", "to": "Tag=\"{DynamicResource Ai_Sug3Prompt}\"" },
+    { "from": "                                    FontSize=\"13\">\n                                💥 我看了很多动作片，推荐类似", "to": "                                    FontSize=\"13\" Content=\"{DynamicResource Ai_Sug3Label}\">" },
+
+    { "from": "Tag=\"推荐一部轻松搞笑的喜剧\"", "to": "Tag=\"{DynamicResource Ai_Sug4Prompt}\"" },
+    { "from": "                                    FontSize=\"13\">\n                                😂 推荐一部喜剧片", "to": "                                    FontSize=\"13\" Content=\"{DynamicResource Ai_Sug4Label}\">" },
+
+    { "from": "Tag=\"我收藏的电影里有哪些还没看？\"", "to": "Tag=\"{DynamicResource Ai_Sug5Prompt}\"" },
+    { "from": "                                    FontSize=\"13\">\n                                ⭐ 我收藏的哪些还没看？", "to": "                                    FontSize=\"13\" Content=\"{DynamicResource Ai_Sug5Label}\">" }
+  ],
+  "keys": [
+    { "key": "Ai_Sug1Prompt", "zh": "今晚想看一部悬疑片", "en": "I want to watch a suspense film tonight" },
+    { "key": "Ai_Sug1Label", "zh": "🔍 推荐一部悬疑片", "en": "🔍 Recommend a suspense film" },
+    { "key": "Ai_Sug2Prompt", "zh": "推荐一部评分高的科幻片", "en": "Recommend a highly rated sci-fi film" },
+    { "key": "Ai_Sug2Label", "zh": "🚀 推荐高评分科幻片", "en": "🚀 Recommend a top-rated sci-fi film" },
+    { "key": "Ai_Sug3Prompt", "zh": "我最近看了很多动作片，有什么推荐？", "en": "I've watched a lot of action films lately — what would you recommend?" },
+    { "key": "Ai_Sug3Label", "zh": "💥 我看了很多动作片，推荐类似", "en": "💥 I watched lots of action films, recommend similar" },
+    { "key": "Ai_Sug4Prompt", "zh": "推荐一部轻松搞笑的喜剧", "en": "Recommend a light-hearted comedy" },
+    { "key": "Ai_Sug4Label", "zh": "😂 推荐一部喜剧片", "en": "😂 Recommend a comedy" },
+    { "key": "Ai_Sug5Prompt", "zh": "我收藏的电影里有哪些还没看？", "en": "Which of my favorited movies haven't I watched yet?" },
+    { "key": "Ai_Sug5Label", "zh": "⭐ 我收藏的哪些还没看？", "en": "⭐ Which favorites are still unwatched?" }
+  ]
+}

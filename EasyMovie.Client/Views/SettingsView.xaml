@@ -14,22 +14,22 @@
                 <!-- 外观 -->
                 <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="外观" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Appearance}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <WrapPanel Grid.Row="1">
                             <Button x:Name="SkinDarkBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Dark" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="暗夜紫" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinDark}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                             </Button>
                             <Button x:Name="SkinOceanBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Ocean" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#4FC3F7" HorizontalAlignment="Center"/><TextBlock Text="蓝海" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#4FC3F7" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinOcean}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                             </Button>
                             <Button x:Name="SkinForestBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Forest" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#81C784" HorizontalAlignment="Center"/><TextBlock Text="森林" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#81C784" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinForest}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                             </Button>
                             <Button x:Name="SkinSunsetBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Sunset" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#FFB74D" HorizontalAlignment="Center"/><TextBlock Text="日落" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#FFB74D" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinSunset}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                             </Button>
                             <Button x:Name="SkinLightBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Light" Width="100" Height="70" Margin="0,0,0,6">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="亮白" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinLight}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
                             </Button>
                         </WrapPanel>
                     </Grid>
@@ -41,7 +41,7 @@
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Language}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
                             <Button x:Name="ZhLangBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="ZhLang_Click" Width="100" Height="70" Margin="0,0,12,0">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><TextBlock Text="中文" FontSize="20" HorizontalAlignment="Center"/><TextBlock Text="简体中文" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource MaterialDesignHintForeground}"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                                <Button.ContentTemplate><DataTemplate><StackPanel><TextBlock Text="{DynamicResource Settings_LangZh}" FontSize="20" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_LangZhSub}" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource MaterialDesignHintForeground}"/></StackPanel></DataTemplate></Button.ContentTemplate>
                             </Button>
                             <Button x:Name="EnLangBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="EnLang_Click" Width="100" Height="70">
                                 <Button.ContentTemplate><DataTemplate><StackPanel><TextBlock Text="En" FontSize="20" HorizontalAlignment="Center"/><TextBlock Text="English" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource MaterialDesignHintForeground}"/></StackPanel></DataTemplate></Button.ContentTemplate>
@@ -57,19 +57,19 @@
                         <StackPanel Grid.Row="1">
                             <!-- TMDB Key -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                <TextBox x:Name="TmdbKeyBox" materialDesign:HintAssist.Hint="TMDB API Key（可选，免费申请）" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
-                                <Button x:Name="TmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="TmdbHelp_Click" ToolTip="如何获取 TMDB API Key" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TmdbKeyBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_TmdbHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
+                                <Button x:Name="TmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="TmdbHelp_Click" ToolTip="{DynamicResource Settings_TmdbHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <Border x:Name="TmdbHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
-                                    <Run Text="如何获取 TMDB API Key：" FontWeight="Bold"/><LineBreak/>
-                                    <Run Text="1. 打开 https://www.themoviedb.org/settings/api"/><LineBreak/>
-                                    <Run Text="2. 注册/登录 TMDB 账号"/><LineBreak/>
-                                    <Run Text="3. 点击「创建」申请 API Key"/><LineBreak/>
-                                    <Run Text="4. 选择「Developer」类型，填写用途说明"/><LineBreak/>
-                                    <Run Text="5. 复制生成的 API Key (v3 auth)"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelpTitle}" FontWeight="Bold"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelp1}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelp2}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelp3}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelp4}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelp5}"/><LineBreak/>
                                     <LineBreak/>
-                                    <Run Text="温馨提示：TMDB API Key 免费申请，无需付费" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
+                                    <Run Text="{DynamicResource Settings_TmdbHelpNote}" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
                                 </TextBlock>
                             </Border>
 
@@ -82,45 +82,45 @@
                             <!-- 豆瓣 Cookie -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                 <TextBox x:Name="DoubanCookieBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_CookieHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
-                                <Button x:Name="DoubanHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="DoubanHelp_Click" ToolTip="如何获取豆瓣 Cookie" VerticalAlignment="Center"/>
+                                <Button x:Name="DoubanHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="DoubanHelp_Click" ToolTip="{DynamicResource Settings_DoubanHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <Border x:Name="DoubanHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Visible">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
-                                        <Run Text="如何获取豆瓣 Cookie：" FontWeight="Bold"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelpTitle}" FontWeight="Bold"/><LineBreak/>
                                         <LineBreak/>
-                                        <Run Text="方法一（推荐）：" FontWeight="Bold"/><LineBreak/>
-                                        <Run Text="1. 用浏览器打开 https://movie.douban.com 并登录"/><LineBreak/>
-                                        <Run Text="2. 按 F12 打开开发者工具"/><LineBreak/>
-                                        <Run Text="3. 切换到「应用程序」(Application) 标签"/><LineBreak/>
-                                        <Run Text="4. 左侧选择「Cookies」→「movie.douban.com」"/><LineBreak/>
-                                        <Run Text="5. 找到名为「dbcl2」的 Cookie，复制完整的值"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanMethod1}" FontWeight="Bold"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelp1}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelp2}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelp3}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelp4}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelp5}"/><LineBreak/>
                                         <LineBreak/>
-                                        <Run Text="方法二：从请求头复制" FontWeight="Bold"/><LineBreak/>
-                                        <Run Text="1. 按 F12 → Network（网络）标签"/><LineBreak/>
-                                        <Run Text="2. 在豆瓣搜索任意电影"/><LineBreak/>
-                                        <Run Text="3. 点击任意请求，在 Request Headers 中找到 Cookie 字段"/><LineBreak/>
-                                        <Run Text="4. 复制整段 Cookie 值粘贴到此处"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanMethod2}" FontWeight="Bold"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelpB1}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelpB2}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelpB3}"/><LineBreak/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelpB4}"/><LineBreak/>
                                         <LineBreak/>
-                                        <Run Text="温馨提示：Cookie 包含登录信息，请勿分享给他人。如果多个值，请复制完整的 Cookie 字符串。" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
+                                        <Run Text="{DynamicResource Settings_DoubanHelpNote}" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
                                     </TextBlock>
                                 </ScrollViewer>
                             </Border>
 
                             <!-- OMDb API Key -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                <TextBox x:Name="OmdbKeyBox" materialDesign:HintAssist.Hint="OMDb API Key（可选，免费申请）" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
-                                <Button x:Name="OmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="OmdbHelp_Click" ToolTip="如何获取 OMDb API Key" VerticalAlignment="Center"/>
+                                <TextBox x:Name="OmdbKeyBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_OmdbHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
+                                <Button x:Name="OmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="OmdbHelp_Click" ToolTip="{DynamicResource Settings_OmdbHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <Border x:Name="OmdbHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
-                                    <Run Text="如何获取 OMDb API Key：" FontWeight="Bold"/><LineBreak/>
-                                    <Run Text="1. 打开 https://www.omdbapi.com/apikey.aspx"/><LineBreak/>
-                                    <Run Text="2. 选择 Free 类型（每天 1000 次请求）"/><LineBreak/>
-                                    <Run Text="3. 填写邮箱，提交申请"/><LineBreak/>
-                                    <Run Text="4. 到邮箱查收 API Key"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_OmdbHelpTitle}" FontWeight="Bold"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_OmdbHelp1}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_OmdbHelp2}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_OmdbHelp3}"/><LineBreak/>
+                                    <Run Text="{DynamicResource Settings_OmdbHelp4}"/><LineBreak/>
                                     <LineBreak/>
-                                    <Run Text="温馨提示：OMDb 无需代理即可访问，作为豆瓣/TMDB 之外的兜底数据源" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
+                                    <Run Text="{DynamicResource Settings_OmdbHelpNote}" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
                                 </TextBlock>
                             </Border>
 
@@ -168,12 +168,12 @@
                                           SelectionChanged="AiProvider_Changed">
                                     <ComboBoxItem Content="OpenAI" Tag="openai" />
                                     <ComboBoxItem Content="DeepSeek" Tag="deepseek" />
-                                    <ComboBoxItem Content="智谱GLM" Tag="zhipu" />
-                                    <ComboBoxItem Content="通义千问" Tag="qwen" />
-                                    <ComboBoxItem Content="百度文心" Tag="baidu" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_AiZhipu}" Tag="zhipu" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_AiQwen}" Tag="qwen" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_AiErnie}" Tag="baidu" />
                                     <ComboBoxItem Content="Moonshot" Tag="moonshot" />
-                                    <ComboBoxItem Content="豆包 (字节)" Tag="doubao" />
-                                    <ComboBoxItem Content="Ollama (本地)" Tag="ollama" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_AiDoubao}" Tag="doubao" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_AiOllama}" Tag="ollama" />
                                     <ComboBoxItem Content="{DynamicResource Settings_AIProviderCustom}" Tag="custom" />
                                 </ComboBox>
                             </StackPanel>
@@ -285,18 +285,18 @@
                 <!-- 离线元数据缓存（豆瓣预种子） -->
                 <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
-                        <TextBlock Text="离线元数据缓存（豆瓣预种子）" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
-                        <TextBlock Text="导入豆瓣离线数据集（如 csuldw 14万集 movies.csv），离线兜底匹配影片元数据，首次导入可大幅减少联网请求。仅本地读取，不上传。" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="{DynamicResource Settings_SeedTitle}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource Settings_SeedDesc}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBox x:Name="SeedFilePathBox" Width="320" materialDesign:HintAssist.Hint="豆瓣 movies.csv 路径" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Margin="0,0,8,0"/>
-                            <Button Content="选择文件" Style="{StaticResource MaterialDesignRaisedButton}" Click="SelectSeedFile_Click" Margin="0,0,8,0"/>
+                            <TextBox x:Name="SeedFilePathBox" Width="320" materialDesign:HintAssist.Hint="{DynamicResource Settings_SeedPathHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Margin="0,0,8,0"/>
+                            <Button Content="{DynamicResource Settings_SeedPickFile}" Style="{StaticResource MaterialDesignRaisedButton}" Click="SelectSeedFile_Click" Margin="0,0,8,0"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBlock Text="最低评分" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
+                            <TextBlock Text="{DynamicResource Settings_SeedMinRating}" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
                             <TextBox x:Name="SeedMinRatingBox" Width="60" Style="{StaticResource MaterialDesignFloatingHintTextBox}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <TextBlock Text="最低评价数" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
+                            <TextBlock Text="{DynamicResource Settings_SeedMinVotes}" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
                             <TextBox x:Name="SeedMinVotesBox" Width="70" Style="{StaticResource MaterialDesignFloatingHintTextBox}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <Button Content="导入种子" Style="{StaticResource MaterialDesignRaisedButton}" Click="ImportSeed_Click"/>
+                            <Button Content="{DynamicResource Settings_SeedImport}" Style="{StaticResource MaterialDesignRaisedButton}" Click="ImportSeed_Click"/>
                         </StackPanel>
                         <TextBlock x:Name="SeedProgressText" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" Margin="0,2,0,0"/>
                     </StackPanel>
@@ -305,12 +305,12 @@
                 <!-- 慢慢补全 2020+ 元数据（豆瓣·慢速防封） -->
                 <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
-                        <TextBlock Text="慢慢补全 2020+ 元数据（豆瓣·慢速防封）" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
-                        <TextBlock Text="仅对片库中 2020 年后、且离线缓存字段缺失的影片，按很慢的节奏（默认每部间隔 12 秒、每日上限 50 次）从豆瓣取回并写入离线缓存。一旦检测到封控信号立即安全停止，绝不重试；不修改你的个人影片库数据。" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="{DynamicResource Settings_BackfillTitle}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource Settings_BackfillDesc}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <Button Content="统计待补全" Style="{StaticResource MaterialDesignRaisedButton}" Click="BackfillPreview_Click" Margin="0,0,8,0"/>
-                            <Button Content="开始慢慢补全" Style="{StaticResource MaterialDesignRaisedButton}" Click="StartBackfill_Click" Margin="0,0,8,0"/>
-                            <Button Content="停止" Style="{StaticResource MaterialDesignOutlinedButton}" Click="StopBackfill_Click"/>
+                            <Button Content="{DynamicResource Settings_BackfillPreview}" Style="{StaticResource MaterialDesignRaisedButton}" Click="BackfillPreview_Click" Margin="0,0,8,0"/>
+                            <Button Content="{DynamicResource Settings_BackfillStart}" Style="{StaticResource MaterialDesignRaisedButton}" Click="StartBackfill_Click" Margin="0,0,8,0"/>
+                            <Button Content="{DynamicResource Settings_BackfillStop}" Style="{StaticResource MaterialDesignOutlinedButton}" Click="StopBackfill_Click"/>
                             <TextBlock x:Name="BackfillPreviewText" VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0"/>
                         </StackPanel>
                         <TextBlock x:Name="BackfillProgressText" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" Margin="0,2,0,0" TextWrapping="Wrap"/>
@@ -341,23 +341,23 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="文件夹监控" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <CheckBox x:Name="FolderMonitorToggle" Content="启用" VerticalAlignment="Center"
+                            <TextBlock Text="{DynamicResource Settings_FolderMonitor}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <CheckBox x:Name="FolderMonitorToggle" Content="{DynamicResource Settings_FolderMonitorEnable}" VerticalAlignment="Center"
                                       Checked="FolderMonitorToggle_Changed" Unchecked="FolderMonitorToggle_Changed" />
-                            <TextBlock x:Name="FolderMonitorStatus" Text="未启用" FontSize="12" VerticalAlignment="Center"
+                            <TextBlock x:Name="FolderMonitorStatus" Text="{DynamicResource Settings_FolderMonitorOff}" FontSize="12" VerticalAlignment="Center"
                                        Margin="12,0,0,0" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
                         </StackPanel>
-                        <TextBlock Grid.Row="1" Text="监控指定目录，检测新增视频文件（.mp4 .mkv .avi 等）" FontSize="13"
+                        <TextBlock Grid.Row="1" Text="{DynamicResource Settings_FolderMonitorDesc}" FontSize="13"
                                    Foreground="{DynamicResource MaterialDesignHintForeground}" Margin="0,0,0,6"/>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,6">
-                            <Button x:Name="AddFolderBtn" Content="+ 添加目录" Style="{StaticResource MaterialDesignRaisedButton}"
+                            <Button x:Name="AddFolderBtn" Content="{DynamicResource Settings_FolderAdd}" Style="{StaticResource MaterialDesignRaisedButton}"
                                     Click="AddMonitoredFolder_Click" Margin="0,0,8,0"/>
-                            <Button x:Name="RemoveFolderBtn" Content="− 移除" Style="{StaticResource MaterialDesignOutlinedButton}"
+                            <Button x:Name="RemoveFolderBtn" Content="{DynamicResource Settings_FolderRemove}" Style="{StaticResource MaterialDesignOutlinedButton}"
                                     Click="RemoveMonitoredFolder_Click" Margin="0,0,8,0"/>
-                            <Button x:Name="AutoAddFoldersBtn" Content="从电影库提取" Style="{StaticResource MaterialDesignOutlinedButton}"
-                                    Click="AutoAddFolders_Click" ToolTip="扫描所有电影的文件路径，自动提取目录加入监控" Margin="0,0,8,0"/>
-                            <Button x:Name="ScanNowBtn" Content="扫描现有文件" Style="{StaticResource MaterialDesignOutlinedButton}"
-                                    Click="ScanNow_Click" ToolTip="立即扫描监控目录中的现有视频文件"/>
+                            <Button x:Name="AutoAddFoldersBtn" Content="{DynamicResource Settings_FolderFromLibrary}" Style="{StaticResource MaterialDesignOutlinedButton}"
+                                    Click="AutoAddFolders_Click" ToolTip="{DynamicResource Settings_FolderFromLibraryTip}" Margin="0,0,8,0"/>
+                            <Button x:Name="ScanNowBtn" Content="{DynamicResource Settings_FolderScanNow}" Style="{StaticResource MaterialDesignOutlinedButton}"
+                                    Click="ScanNow_Click" ToolTip="{DynamicResource Settings_FolderScanNowTip}"/>
                         </StackPanel>
                         <ListBox x:Name="MonitoredFolderList" Grid.Row="3" MaxHeight="120" Width="340"
                                  SelectionMode="Extended" Margin="0,0,0,0" HorizontalAlignment="Left" />
@@ -398,7 +398,7 @@
                             <TextBlock Text="EasyMovie v1.03" FontSize="14" FontWeight="Bold"/>
                             <TextBlock Text="WPF + .NET 10 + SQLite" FontSize="13" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
                             <TextBlock Text="{DynamicResource Settings_DataSources}" FontSize="13" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
-                            <TextBlock Text="此产品使用 TMDB API，但未获得 TMDB 认可或认证。" FontSize="13" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{DynamicResource Settings_TmdbAttribution}" FontSize="13" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
                 </Border>

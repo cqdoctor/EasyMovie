@@ -1,0 +1,28 @@
+{
+  "file": "EasyMovie.Client/Converters/Converters.cs",
+  "pairs": [],
+  "keys": [
+    { "key": "MovieLib_Favorite", "zh": "⭐收藏", "en": "⭐Favorite" },
+    { "key": "Player_NotReady", "zh": "播放器尚未就绪，请稍后再试。", "en": "The player is not ready yet. Please try again in a moment." },
+    { "key": "Msg_LoadFailedFmt", "zh": "加载失败: {0}", "en": "Load failed: {0}" },
+    { "key": "Msg_ImportFailed", "zh": "导入失败: {0}", "en": "Import failed: {0}" },
+    { "key": "News_UnknownCategory", "zh": "未知分类", "en": "Unknown category" },
+    { "key": "Common_Unknown", "zh": "未知", "en": "Unknown" },
+    { "key": "Main_ImportedStatus", "zh": "已导入: {0}", "en": "Imported: {0}" },
+
+    { "key": "Movie_AddTitle", "zh": "添加电影", "en": "Add movie" },
+    { "key": "Movie_DetailTitle", "zh": "电影详情", "en": "Movie details" },
+    { "key": "Movie_ConfirmDelete", "zh": "确定删除？", "en": "Delete this movie?" },
+    { "key": "Movie_FetchingInfo", "zh": "获取信息中...", "en": "Fetching info..." },
+    { "key": "Movie_FetchSearchingSeconds", "zh": "{0}（已搜索 {1} 秒...）", "en": "{0} (searched {1}s...)" },
+    { "key": "Movie_AllHaveInfo", "zh": "所有电影已有信息", "en": "All movies already have their info" },
+    { "key": "Movie_FetchAllProgress", "zh": "正在搜索 {0} 部电影，请稍候...", "en": "Searching {0} movies, please wait..." },
+    { "key": "Movie_InvalidFolder", "zh": "请选择有效文件夹", "en": "Please choose a valid folder" },
+    { "key": "Movie_FetchingBatch", "zh": "批量获取中...", "en": "Batch fetching..." },
+
+    { "key": "Detail_Fetching", "zh": "正在获取电影信息...", "en": "Fetching movie info..." },
+    { "key": "Detail_NotFound", "zh": "未找到电影信息，请手动填写", "en": "No movie info found, please fill it in manually" },
+    { "key": "Detail_Fetched", "zh": "已获取信息({0})，可点击保存", "en": "Info fetched ({0}), click Save to keep it" },
+    { "key": "Detail_Timeout", "zh": "搜索超时（60秒），请检查网络或代理", "en": "Search timed out (60 s). Please check your network or proxy." }
+  ]
+}

@@ -53,9 +53,11 @@ public partial class WatchCalendarView : UserControl
         // 每次页面变为可见（用户导航进入本页）都重新加载当前月份，保证新观影记录即时显示。
         // 关键：PreWarmViews 在启动期把本页加入可视树（Visibility=Collapsed，也会触发 Loaded），
         // 若只靠 _isInitialized 守卫，之后导航进入时数据永远是启动时的旧快照——今天新看的电影不会出现。
+        // 推迟到首帧之后：SQLite 的 async 实为同步执行，直接刷会把日历查询压在 UI 线程。见 Helpers/UiDefer.cs。
         IsVisibleChanged += (s, e) =>
         {
-            if (IsVisible) _ = RefreshAsync();
+            if (IsVisible)
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = RefreshAsync());
         };
     }
 
@@ -88,8 +90,8 @@ public partial class WatchCalendarView : UserControl
 
     private async Task LoadCalendarAsync()
     {
-        var yearSuffix = LanguageManager.GetString("Msg_YearSuffix");
-        MonthYearText.Text = $"{_displayYear}{yearSuffix}{_displayMonth}月";
+        // 年月用格式串（原先拼接 Msg_YearSuffix + 硬编码 "月"：英文侧既取不到空后缀，又会漏出中文"月"）
+        MonthYearText.Text = string.Format(LanguageManager.GetString("Msg_YearMonth"), _displayYear, _displayMonth);
 
         var logs = await _vm.WatchLogService.GetByMonthAsync(_displayYear, _displayMonth);
 
@@ -485,7 +487,7 @@ public partial class WatchCalendarView : UserControl
 
                 // Tooltip with full info
                 var tooltipText = log.Movie?.Title ?? "—";
-                if (log.Rating.HasValue) tooltipText += $" ({log.Rating}分)";
+                if (log.Rating.HasValue) tooltipText += $" ({log.Rating}{LanguageManager.GetString("Stats_RatingUnit")})";
                 ToolTipService.SetToolTip(movieRow, tooltipText);
 
                 stack.Children.Add(movieRow);

@@ -1,0 +1,7 @@
+{
+  "file": "EasyMovie.Client/AppMessageBox.cs",
+  "pairs": [
+    { "from": "Str(\"Msg_Ok\") ?? \"OK\"", "to": "Str(\"Msg_Ok\")" },
+    { "from": "Str(\"Msg_Yes\") ?? \"确定\"", "to": "Str(\"Msg_Yes\")" }
+  ]
+}

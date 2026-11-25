@@ -39,10 +39,12 @@ public partial class StatisticsView : UserControl
         _vm = App.Services?.GetService<StatisticsViewModel>()
               ?? new StatisticsViewModel(new StatisticsService(_context));
         Loaded += async (s, e) => await InitializeAsync();
-        IsVisibleChanged += async (_, e) =>
+        // 推迟到首帧之后：SQLite 的 async 实为同步执行，直接 await 会把统计查询压在 UI 线程
+        // （实测切到统计页多等 ~0.75s）。见 Helpers/UiDefer.cs。
+        IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true && _isInitialized)
-                await LoadAsync();
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = LoadAsync());
         };
     }
 
@@ -113,7 +115,7 @@ public partial class StatisticsView : UserControl
             var maxMonth = Math.Max(d.MonthlyStats.Max(m => (int?)m.WatchedCount) ?? 1, 1);
             var monthlyItems = d.MonthlyStats.Select(m => new MonthlyBarItem
             {
-                MonthText = m.Month + "月",
+                MonthText = string.Format(LanguageManager.GetString("Msg_MonthUnit"), m.Month),
                 Count = m.WatchedCount,
                 BarWidth = Math.Max(2, (double)m.WatchedCount / maxMonth * MaxBarWidth),
                 CountText = m.WatchedCount.ToString()

@@ -45,10 +45,11 @@ public partial class MovieNewsView : UserControl
               ?? new MovieNewsViewModel(new MovieNewsService());
         _newsService = _vm.NewsService;
         Loaded += async (_, _) => await InitializeAsync();
-        IsVisibleChanged += async (_, e) =>
+        // 推迟到首帧之后：SQLite 的 async 实为同步执行，直接 await 会把查询压在 UI 线程。见 Helpers/UiDefer.cs。
+        IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true && _loaded.Any(kv => kv.Value))
-                await LoadCurrentTabAsync();
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = LoadCurrentTabAsync());
         };
     }
 
@@ -125,7 +126,7 @@ public partial class MovieNewsView : UserControl
                     "coming" => await _newsService.GetComingSoonAsync(),
                     "nowplaying" => await _newsService.GetNowPlayingAsync(),
                     "hot" => await _newsService.GetMaoyanHotAsync(),
-                    _ => MovieNewsResult.Fail("未知分类")
+                    _ => MovieNewsResult.Fail(LanguageManager.GetString("News_UnknownCategory"))
                 };
             }
 
@@ -184,7 +185,7 @@ public partial class MovieNewsView : UserControl
         catch (Exception ex)
         {
             loading.Visibility = Visibility.Collapsed;
-            empty.Text = $"加载失败: {ex.Message}";
+            empty.Text = string.Format(LanguageManager.GetString("Msg_LoadFailedFmt"), ex.Message);
             empty.Visibility = Visibility.Visible;
         }
     }
@@ -378,7 +379,7 @@ public partial class MovieNewsView : UserControl
     private static string CreateToolTip(MovieNewsItem item)
     {
         var parts = new List<string> { item.Title };
-        if (item.Year > 0) parts.Add(item.Year + LanguageManager.GetString("Msg_YearSuffix"));
+        if (item.Year > 0) parts.Add(string.Format(LanguageManager.GetString("Msg_YearFormat"), item.Year));
         if (!string.IsNullOrEmpty(item.Director)) parts.Add("🎬 " + item.Director);
         if (!string.IsNullOrEmpty(item.Cast)) parts.Add("🎭 " + item.Cast);
         if (!string.IsNullOrEmpty(item.Country)) parts.Add("🌍 " + item.Country);

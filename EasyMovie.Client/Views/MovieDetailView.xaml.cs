@@ -196,7 +196,7 @@ public partial class MovieDetailView : UserControl
     /// <summary>自动获取电影信息并填充表单（统一调度器：豆瓣→TMDB→OMDb→百度百科）</summary>
     private async Task AutoFetchInfoAsync(string title, int? yearHint)
     {
-        ShowFetchStatus("正在获取电影信息...");
+        ShowFetchStatus(LanguageManager.GetString("Detail_Fetching"));
         // 总体超时：60 秒（4个数据源级联）
         using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
@@ -212,7 +212,7 @@ public partial class MovieDetailView : UserControl
             var info = fetchResult.Info;
             var source = fetchResult.Source;
 
-            if (info == null) { ShowFetchStatus("未找到电影信息，请手动填写"); await Task.Delay(3000); ShowFetchStatus(""); return; }
+            if (info == null) { ShowFetchStatus(LanguageManager.GetString("Detail_NotFound")); await Task.Delay(3000); ShowFetchStatus(""); return; }
 
             // 清理 HTML 标签。原先此处内联了 3 份 Regex.Replace("<[^>]+>")，
             // 与 TextCleaner.StripHtml 是同一逻辑的三份副本——统一改用共享实现，避免再次漂移。
@@ -246,9 +246,9 @@ public partial class MovieDetailView : UserControl
             _fetchedInfo = info;
             _fetchedSource = source;
 
-            ShowFetchStatus("已获取信息(" + source + ")，可点击保存");
+            ShowFetchStatus(string.Format(LanguageManager.GetString("Detail_Fetched"), source));
         }
-        catch (OperationCanceledException) { ShowFetchStatus("搜索超时（60秒），请检查网络或代理"); }
+        catch (OperationCanceledException) { ShowFetchStatus(LanguageManager.GetString("Detail_Timeout")); }
         catch (Exception ex)
         {
             ShowFetchStatus("获取失败: " + ex.Message);

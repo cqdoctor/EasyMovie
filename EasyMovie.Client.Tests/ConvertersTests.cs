@@ -66,11 +66,16 @@ public class ConvertersTests
 
     // ── WatchStatus 三兄弟（枚举 → 文案/配色/可见性，逻辑集中且易错） ──
 
+    // 转换器不再写死中文，改为取语言键（英文界面下必须显示英文）。
+    // 本测试宿主没有 Application/资源字典，LanguageManager.GetString 会原样返回键名——
+    // 因此这里断言的是"枚举 → 哪个键 + 前缀装饰"，而不是译文本身。
+    // 译文正确性由两道守卫覆盖：acceptance/i18n-audit.js 的键完整性校验，
+    // 以及 MovieListHeadlessTest 的"英文界面残留中文扫描"（真实切 en-US 后遍历控件树）。
     [Theory]
-    [InlineData(WatchStatus.NotWatched, "未看")]
-    [InlineData(WatchStatus.WantToWatch, "🕐 想看")]
-    [InlineData(WatchStatus.Watched, "✅ 已看")]
-    public void WatchStatus_ShouldMapToText(WatchStatus status, string expected)
+    [InlineData(WatchStatus.NotWatched, "MovieLib_NotWatched")]
+    [InlineData(WatchStatus.WantToWatch, "🕐 MovieLib_WantToWatch")]
+    [InlineData(WatchStatus.Watched, "✅ MovieLib_Watched")]
+    public void WatchStatus_ShouldMapToLocalizedKey(WatchStatus status, string expected)
         => Conv(new WatchStatusConverter(), status).Should().Be(expected);
 
     [Fact]

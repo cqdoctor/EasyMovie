@@ -1,0 +1,9 @@
+{
+  "file": "EasyMovie.Client/Views/MovieDetailView.xaml.cs",
+  "pairs": [
+    { "from": "ShowFetchStatus(\"正在获取电影信息...\");", "to": "ShowFetchStatus(LanguageManager.GetString(\"Detail_Fetching\"));" },
+    { "from": "ShowFetchStatus(\"未找到电影信息，请手动填写\");", "to": "ShowFetchStatus(LanguageManager.GetString(\"Detail_NotFound\"));" },
+    { "from": "ShowFetchStatus(\"已获取信息(\" + source + \")，可点击保存\");", "to": "ShowFetchStatus(string.Format(LanguageManager.GetString(\"Detail_Fetched\"), source));" },
+    { "from": "ShowFetchStatus(\"搜索超时（60秒），请检查网络或代理\");", "to": "ShowFetchStatus(LanguageManager.GetString(\"Detail_Timeout\"));" }
+  ]
+}

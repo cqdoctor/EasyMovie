@@ -1,0 +1,18 @@
+{
+  "file": "EasyMovie.Client/Views/MovieListView.xaml.cs",
+  "pairs": [
+    { "from": "CreateThemedWindow(movieId == 0 ? \"添加电影\" : \"电影详情\", 700, 780)", "to": "CreateThemedWindow(movieId == 0 ? LanguageManager.GetString(\"Movie_AddTitle\") : LanguageManager.GetString(\"Movie_DetailTitle\"), 700, 780)" },
+    { "from": "CreateThemedWindow(\"在线搜索\", 800, 650)", "to": "CreateThemedWindow(LanguageManager.GetString(\"MovieLib_OnlineSearch\"), 800, 650)" },
+    { "from": "AppMessageBox.Confirm(\"确定删除？\", \"确认\")", "to": "AppMessageBox.Confirm(LanguageManager.GetString(\"Movie_ConfirmDelete\"), LanguageManager.GetString(\"Msg_Confirm\"))" },
+    { "from": "WatchStatus.NotWatched => \"未看\",", "to": "WatchStatus.NotWatched => LanguageManager.GetString(\"MovieLib_NotWatched\")," },
+    { "from": "WatchStatus.WantToWatch => \"🕐 想看\",", "to": "WatchStatus.WantToWatch => \"🕐 \" + LanguageManager.GetString(\"MovieLib_WantToWatch\")," },
+    { "from": "WatchStatus.Watched => \"✅ 已看\",", "to": "WatchStatus.Watched => \"✅ \" + LanguageManager.GetString(\"MovieLib_Watched\")," },
+    { "from": "_mainWindow?.SetStatus(\"获取信息中...\", true);", "to": "_mainWindow?.SetStatus(LanguageManager.GetString(\"Movie_FetchingInfo\"), true);" },
+    { "from": "_mainWindow?.SetStatus($\"{currentStatus}（已搜索 {elapsed} 秒...）\", true);", "to": "_mainWindow?.SetStatus(string.Format(LanguageManager.GetString(\"Movie_FetchSearchingSeconds\"), currentStatus, elapsed), true);" },
+    { "from": "AppMessageBox.ShowInfo(\"所有电影已有信息\");", "to": "AppMessageBox.ShowInfo(LanguageManager.GetString(\"Movie_AllHaveInfo\"));" },
+    { "from": "_mainWindow?.SetStatus($\"正在搜索 {needFetch.Count} 部电影，请稍候...\", true);", "to": "_mainWindow?.SetStatus(string.Format(LanguageManager.GetString(\"Movie_FetchAllProgress\"), needFetch.Count), true);" },
+    { "from": "AppMessageBox.ShowInfo(\"请选择有效文件夹\");", "to": "AppMessageBox.ShowInfo(LanguageManager.GetString(\"Movie_InvalidFolder\"));" },
+    { "from": "_mainWindow?.SetStatus(\"批量获取中...\", true);", "to": "_mainWindow?.SetStatus(LanguageManager.GetString(\"Movie_FetchingBatch\"), true);" },
+    { "from": "AppMessageBox.ShowError(\"导入失败: \" + ex.Message);", "to": "AppMessageBox.ShowError(string.Format(LanguageManager.GetString(\"Msg_ImportFailed\"), ex.Message));" }
+  ]
+}

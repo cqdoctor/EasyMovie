@@ -90,27 +90,27 @@ public static class PlayerShortcuts
 
     public static string ActionLabel(PlayerAction a) => a switch
     {
-        PlayerAction.TogglePlay => "播放/暂停",
-        PlayerAction.Snapshot => "截图",
-        PlayerAction.CycleRate => "倍速",
-        PlayerAction.SubtitleDelayMinus => "字幕延迟 -",
-        PlayerAction.SubtitleDelayPlus => "字幕延迟 +",
-        PlayerAction.VolumeUp => "音量 +",
-        PlayerAction.VolumeDown => "音量 -",
-        PlayerAction.Mute => "静音",
-        PlayerAction.StepFrame => "逐帧",
-        PlayerAction.Info => "编码信息",
-        PlayerAction.Picture => "画面增强",
-        PlayerAction.AbA => "设 A 点",
-        PlayerAction.AbB => "设 B 点",
-        PlayerAction.AbClear => "清除 AB",
-        PlayerAction.AspectCycle => "画面比例",
+        PlayerAction.TogglePlay => LanguageManager.GetString("Act_TogglePlay"),
+        PlayerAction.Snapshot => LanguageManager.GetString("Act_Snapshot"),
+        PlayerAction.CycleRate => LanguageManager.GetString("Act_CycleRate"),
+        PlayerAction.SubtitleDelayMinus => LanguageManager.GetString("Act_SubDelayMinus"),
+        PlayerAction.SubtitleDelayPlus => LanguageManager.GetString("Act_SubDelayPlus"),
+        PlayerAction.VolumeUp => LanguageManager.GetString("Act_VolumeUp"),
+        PlayerAction.VolumeDown => LanguageManager.GetString("Act_VolumeDown"),
+        PlayerAction.Mute => LanguageManager.GetString("Act_Mute"),
+        PlayerAction.StepFrame => LanguageManager.GetString("Act_StepFrame"),
+        PlayerAction.Info => LanguageManager.GetString("Player_CodecInfo"),
+        PlayerAction.Picture => LanguageManager.GetString("Player_Enhance"),
+        PlayerAction.AbA => LanguageManager.GetString("Player_SetA"),
+        PlayerAction.AbB => LanguageManager.GetString("Player_SetB"),
+        PlayerAction.AbClear => LanguageManager.GetString("Player_ClearAb"),
+        PlayerAction.AspectCycle => LanguageManager.GetString("Act_AspectCycle"),
         _ => a.ToString()
     };
 
     public static string KeyLabel(Key k) => k switch
     {
-        Key.Space => "空格",
+        Key.Space => LanguageManager.GetString("Key_Space"),
         Key.OemComma => ",",
         Key.OemPeriod => ".",
         Key.Up => "↑",

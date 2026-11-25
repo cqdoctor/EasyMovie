@@ -1,0 +1,7 @@
+{
+  "file": "EasyMovie.Client/Views/MovieNewsView.xaml.cs",
+  "pairs": [
+    { "from": "empty.Text = $\"加载失败: {ex.Message}\";", "to": "empty.Text = string.Format(LanguageManager.GetString(\"Msg_LoadFailedFmt\"), ex.Message);" },
+    { "from": "MovieNewsResult.Fail(\"未知分类\")", "to": "MovieNewsResult.Fail(LanguageManager.GetString(\"News_UnknownCategory\"))" }
+  ]
+}

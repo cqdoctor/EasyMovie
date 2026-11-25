@@ -1,0 +1,8 @@
+{
+  "file": "EasyMovie.Client/Converters/Converters.cs",
+  "pairs": [
+    { "from": "Core.Enums.WatchStatus.NotWatched => \"未看\",", "to": "Core.Enums.WatchStatus.NotWatched => LanguageManager.GetString(\"MovieLib_NotWatched\")," },
+    { "from": "Core.Enums.WatchStatus.WantToWatch => \"🕐 想看\",", "to": "Core.Enums.WatchStatus.WantToWatch => \"🕐 \" + LanguageManager.GetString(\"MovieLib_WantToWatch\")," },
+    { "from": "Core.Enums.WatchStatus.Watched => \"✅ 已看\",", "to": "Core.Enums.WatchStatus.Watched => \"✅ \" + LanguageManager.GetString(\"MovieLib_Watched\")," }
+  ]
+}

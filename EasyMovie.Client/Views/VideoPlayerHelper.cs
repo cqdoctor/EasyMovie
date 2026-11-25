@@ -28,7 +28,7 @@ public static class VideoPlayerHelper
         if (main == null)
         {
             Log.Warning("VideoPlayerHelper.Play: 未找到 MainWindow 实例，无法启动播放 {File}", movie.FilePath);
-            AppMessageBox.ShowWarning("播放器尚未就绪，请稍后再试。", LanguageManager.GetString("Msg_Hint"));
+            AppMessageBox.ShowWarning(LanguageManager.GetString("Player_NotReady"), LanguageManager.GetString("Msg_Hint"));
             return;
         }
         main.ShowMoviePlayer(movie);

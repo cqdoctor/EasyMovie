@@ -98,7 +98,7 @@ public static class MetadataSyncService
 
         if (movies.Count == 0)
         {
-            progress?.Report(LanguageManager.GetString("Sync_NoMovies") ?? "没有可同步的电影（需先通过在线搜索绑定豆瓣/TMDB ID）");
+            progress?.Report(LanguageManager.GetString("Sync_NoMovies"));
             return;
         }
 
@@ -132,12 +132,12 @@ public static class MetadataSyncService
 
             var d = Interlocked.Increment(ref done);
             progress?.Report(string.Format(
-                LanguageManager.GetString("Sync_Progress") ?? "已同步 {0}/{1}（更新 {2}，失败 {3}）",
+                LanguageManager.GetString("Sync_Progress"),
                 d, movies.Count, updatedCount, failed));
         }
 
         progress?.Report(string.Format(
-            LanguageManager.GetString("Sync_Done") ?? "同步完成：共 {0} 部，更新 {1} 部，失败 {2} 部",
+            LanguageManager.GetString("Sync_Done"),
             movies.Count, updatedCount, failed));
     }
 

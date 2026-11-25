@@ -45,34 +45,29 @@
                         <!-- 快捷建议 -->
                         <WrapPanel HorizontalAlignment="Center" ItemWidth="Auto">
                             <Button x:Name="SuggestBtn1" Style="{StaticResource MaterialDesignFlatButton}" 
-                                    Click="Suggestion_Click" Tag="今晚想看一部悬疑片"
+                                    Click="Suggestion_Click" Tag="{DynamicResource Ai_Sug1Prompt}"
                                     Margin="0,0,6,6" Padding="12,6"
-                                    FontSize="13">
-                                🔍 推荐一部悬疑片
+                                    FontSize="13" Content="{DynamicResource Ai_Sug1Label}">
                             </Button>
                             <Button x:Name="SuggestBtn2" Style="{StaticResource MaterialDesignFlatButton}" 
-                                    Click="Suggestion_Click" Tag="推荐一部评分高的科幻片"
+                                    Click="Suggestion_Click" Tag="{DynamicResource Ai_Sug2Prompt}"
                                     Margin="0,0,6,6" Padding="12,6"
-                                    FontSize="13">
-                                🚀 推荐高评分科幻片
+                                    FontSize="13" Content="{DynamicResource Ai_Sug2Label}">
                             </Button>
                             <Button x:Name="SuggestBtn3" Style="{StaticResource MaterialDesignFlatButton}" 
-                                    Click="Suggestion_Click" Tag="我最近看了很多动作片，有什么推荐？"
+                                    Click="Suggestion_Click" Tag="{DynamicResource Ai_Sug3Prompt}"
                                     Margin="0,0,6,6" Padding="12,6"
-                                    FontSize="13">
-                                💥 我看了很多动作片，推荐类似
+                                    FontSize="13" Content="{DynamicResource Ai_Sug3Label}">
                             </Button>
                             <Button x:Name="SuggestBtn4" Style="{StaticResource MaterialDesignFlatButton}" 
-                                    Click="Suggestion_Click" Tag="推荐一部轻松搞笑的喜剧"
+                                    Click="Suggestion_Click" Tag="{DynamicResource Ai_Sug4Prompt}"
                                     Margin="0,0,6,6" Padding="12,6"
-                                    FontSize="13">
-                                😂 推荐一部喜剧片
+                                    FontSize="13" Content="{DynamicResource Ai_Sug4Label}">
                             </Button>
                             <Button x:Name="SuggestBtn5" Style="{StaticResource MaterialDesignFlatButton}" 
-                                    Click="Suggestion_Click" Tag="我收藏的电影里有哪些还没看？"
+                                    Click="Suggestion_Click" Tag="{DynamicResource Ai_Sug5Prompt}"
                                     Margin="0,0,6,6" Padding="12,6"
-                                    FontSize="13">
-                                ⭐ 我收藏的哪些还没看？
+                                    FontSize="13" Content="{DynamicResource Ai_Sug5Label}">
                             </Button>
                         </WrapPanel>
                     </StackPanel>
