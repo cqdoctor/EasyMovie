@@ -26,6 +26,46 @@ public partial class DashboardView : UserControl
     private static readonly object _preloadLock = new();
     private static Task<DashboardSnapshot>? _preloadTask;
 
+    /// <summary>
+    /// 首页列表用的「窄投影」：除 PosterData 外逐列取全。PosterData 实测占库 99%+，
+    /// 首页三个列表约 30 部，全实体物化意味着启动期从 SQLite 读 ~3MB BLOB 并制造大对象堆压力。
+    /// 首页海报本来就由 PosterImageBehavior 优先走磁盘缓存（Posters/{id}.jpg），BLOB 只在磁盘缺失时才需要——
+    /// 那种少数情况由下方预热任务按 Id 单行补取，不再让所有条目陪跑。
+    /// 新增 Movie 列时务必同步补齐这里，否则首页会静默丢字段。
+    /// </summary>
+    private static readonly System.Linq.Expressions.Expression<Func<Movie, Movie>> NarrowNoPoster = m => new Movie
+    {
+        Id = m.Id,
+        Title = m.Title,
+        OriginalTitle = m.OriginalTitle,
+        Year = m.Year,
+        Director = m.Director,
+        Cast = m.Cast,
+        Country = m.Country,
+        Language = m.Language,
+        Runtime = m.Runtime,
+        Synopsis = m.Synopsis,
+        CategoryId = m.CategoryId,
+        CollectionId = m.CollectionId,
+        CollectionOrder = m.CollectionOrder,
+        Rating = m.Rating,
+        WatchStatus = m.WatchStatus,
+        WatchDate = m.WatchDate,
+        Notes = m.Notes,
+        IsFavorite = m.IsFavorite,
+        CoverImagePath = m.CoverImagePath,
+        PosterUrl = m.PosterUrl,
+        SearchIndex = m.SearchIndex,
+        DoubanId = m.DoubanId,
+        TmdbId = m.TmdbId,
+        FilePath = m.FilePath,
+        CreatedAt = m.CreatedAt,
+        UpdatedAt = m.UpdatedAt,
+        PlaybackPosition = m.PlaybackPosition,
+        ExternalRating = m.ExternalRating,
+        RatingSource = m.RatingSource,
+    };
+
     /// <summary>首页数据的不可变快照，由后台预载生成、UI 线程绑定。</summary>
     internal sealed record DashboardSnapshot(
         List<Movie> RecentAdded,
@@ -83,7 +123,10 @@ public partial class DashboardView : UserControl
         // 若只靠首次 Loaded，之后导航回来时数据永远是启动时的旧快照。
         IsVisibleChanged += (s, e) =>
         {
-            if (IsVisible && _isInitialized) _ = RefreshDataAsync();
+            // 推迟到首帧之后：SQLite 的 async 实为同步执行，直接刷会在切回首页时把查询压在
+            // UI 线程上（首帧被堵）。见 Helpers/UiDefer.cs。
+            if (IsVisible && _isInitialized)
+                EasyMovie.Client.Helpers.UiDefer.AfterFirstFrame(() => _ = RefreshDataAsync());
         };
     }
 
@@ -236,7 +279,8 @@ public partial class DashboardView : UserControl
 
                 // 最近添加
                 var recentAdded = await c.Movies
-                    .OrderByDescending(m => m.CreatedAt).Take(10).ToListAsync();
+                    .OrderByDescending(m => m.CreatedAt).Take(10)
+                    .Select(NarrowNoPoster).ToListAsync();
 
                 // 最近观看：服务端按 MovieId 分组取最近 10 个不同影片，再仅取这 10 部实体
                 var top = await c.WatchLogs
@@ -250,20 +294,31 @@ public partial class DashboardView : UserControl
                 else
                 {
                     var ids = top.Select(t => t.MovieId).ToList();
-                    var movies = await c.Movies.Where(m => ids.Contains(m.Id)).ToListAsync();
+                    var movies = await c.Movies.Where(m => ids.Contains(m.Id))
+                        .Select(NarrowNoPoster).ToListAsync();
                     recentWatched = top.Select(t => movies.FirstOrDefault(m => m.Id == t.MovieId))
                                        .OfType<Movie>()
                                        .ToList();
                 }
 
-                // 继续观看
-                var continueWatching = await c.Movies
+                // 继续观看：同样两阶段（先取 TopN Id，再窄投影取实体），避免为了排序把海报 BLOB 一起拖出来
+                var contTop = await c.Movies
                     .Where(m => m.PlaybackPosition > 0)
-                    .Select(m => new { Movie = m, Last = m.WatchLogs.Max(w => (DateTime?)w.WatchDate) })
+                    .Select(m => new { m.Id, Last = m.WatchLogs.Max(w => (DateTime?)w.WatchDate) })
                     .OrderByDescending(x => x.Last)
                     .Take(10)
-                    .Select(x => x.Movie)
                     .ToListAsync();
+                List<Movie> continueWatching;
+                if (contTop.Count == 0) continueWatching = new List<Movie>();
+                else
+                {
+                    var contIds = contTop.Select(t => t.Id).ToList();
+                    var contMovies = await c.Movies.Where(m => contIds.Contains(m.Id))
+                        .Select(NarrowNoPoster).ToListAsync();
+                    continueWatching = contTop.Select(t => contMovies.FirstOrDefault(m => m.Id == t.Id))
+                                               .OfType<Movie>()
+                                               .ToList();
+                }
 
                 // 统计卡片
                 var now = DateTime.Now;
@@ -305,12 +360,31 @@ public partial class DashboardView : UserControl
                 .DistinctBy(m => m.Id).ToList();
             _ = Task.Run(async () =>
             {
+                // 窄投影后 PosterData 一律为 null：海报优先命中 Posters/{id}.jpg 磁盘缓存；
+                // 只有“磁盘也没有”的极少数影片才回 DB 补一次单行 BLOB，不再让全部条目陪跑 3MB 大字段。
+                MovieDbContext? posterCtx = null;
                 try
                 {
-                    await Task.WhenAll(warmMovies.Select(m =>
-                        PosterCache.GetThumbnailAsync(m.Id, m.PosterData, 160, 240)));
+                    foreach (var m in warmMovies)
+                    {
+                        byte[]? data = null;
+                        if (!PosterCache.Exists(m.Id))
+                        {
+                            try
+                            {
+                                posterCtx ??= DbHelper.CreateContext();
+                                data = await posterCtx.Movies
+                                    .Where(x => x.Id == m.Id)
+                                    .Select(x => x.PosterData)
+                                    .FirstOrDefaultAsync();
+                            }
+                            catch { data = null; /* 补图失败就交给 PosterImageBehavior 的异步回填 */ }
+                        }
+                        await PosterCache.GetThumbnailAsync(m.Id, data, 160, 240);
+                    }
                 }
                 catch { /* 海报预热失败不影响主流程 */ }
+                finally { posterCtx?.Dispose(); }
             });
 
             App.LogStartup("Dashboard 预载完成(数据就绪)");
