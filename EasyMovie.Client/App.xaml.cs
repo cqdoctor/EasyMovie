@@ -19,6 +19,7 @@ using EasyMovie.Client.Views;
 using EasyMovie.Data;
 using EasyMovie.Data.Repositories;
 using MaterialDesignColors;
+using MaterialDesignThemes.Wpf;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -387,9 +388,10 @@ public partial class App : Application
         return services.BuildServiceProvider();
     }
 
-    public static void SetTheme(AppThemeMode mode)
+    public static void SetTheme(AppThemeMode mode, bool persist = true)
     {
-        AppSettings.Theme = mode;
+        if (persist) AppSettings.Theme = mode;
+        else AppSettings.SetThemeInMemory(mode);
         ApplyTheme(IsDarkTheme);
         if (mode == AppThemeMode.System)
             RegisterSystemThemeWatcher();
@@ -400,21 +402,33 @@ public partial class App : Application
 
     private static void ApplyTheme(bool dark)
     {
-        // 1. 切换 MaterialDesign 主题
-        if (Current.Resources.MergedDictionaries.Count > 0 &&
-            Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)
+        // 1. 皮肤：标题栏刷子按明暗派生 + MDIX 主次色（BundledTheme.PrimaryColor 赋值这条是生效的）
+        LoadSkin(AppSettings.SkinName, dark);
+
+        // 2. 明暗基底：必须走 PaletteHelper 回写整份主题。
+        //    坑（2026-11-27 实测定位）：BundledTheme 是 ResourceDictionary，它的字典在加载期一次性生成，
+        //    之后赋 BaseTheme 只改 CLR 属性值、**不重新生成字典**——Paper/Body 等刷子纹丝不动，
+        //    表现就是"点了深色按钮，界面一点没变"。旧实现正是这么写的，所以深色主题从来没真正生效过。
+        ApplyBasePalette(dark);
+    }
+
+    private static PaletteHelper? _palette;
+
+    /// <summary>把明暗基底写入 MDIX 运行时字典；主次色沿用当前值（GetTheme→SetTheme 回写，实测不会丢主色）。</summary>
+    private static void ApplyBasePalette(bool dark)
+    {
+        try
         {
-            theme.BaseTheme = dark
-                ? MaterialDesignThemes.Wpf.BaseTheme.Dark
-                : MaterialDesignThemes.Wpf.BaseTheme.Light;
+            _palette ??= new PaletteHelper();
+            var theme = _palette.GetTheme();
+            theme.SetBaseTheme(dark ? BaseTheme.Dark : BaseTheme.Light);
+            _palette.SetTheme(theme);
         }
-
-        // 2. 切换皮肤颜色刷子
-        var skinName = AppSettings.SkinName;
-        if (string.IsNullOrEmpty(skinName))
-            skinName = dark ? "Dark" : "Light";
-
-        LoadSkin(skinName);
+        catch (Exception ex)
+        {
+            // 主题写不进只会退化成"配色不变"，不该拖垮启动；留痕便于查
+            Log.Warning(ex, "写入 MDIX 明暗基底失败: {Dark}", dark);
+        }
     }
 
     /// <summary>读取 Windows 系统“应用”深浅色（注册表 AppsUseLightTheme，0=深色 1=浅色）。非 Windows 或读取失败回退夜间时间判定。</summary>
@@ -464,35 +478,28 @@ public partial class App : Application
         }
     }
 
-    /// <summary>加载指定皮肤，写入刷子 + 切换主色调</summary>
-    public static void LoadSkin(string skinName)
+    /// <summary>加载指定皮肤，写入标题栏刷子 + 切换 MDIX 主次色。
+    /// dark 显式传入时按明暗派生；不传则用当前主题（设置页点皮肤按钮的路径）。</summary>
+    public static void LoadSkin(string skinName, bool? dark = null)
     {
         try
         {
-            var skinUri = new Uri($"Themes/Skin.{skinName}.xaml", UriKind.Relative);
-            var skinDict = new ResourceDictionary { Source = skinUri };
+            var skin = EasyMovie.Client.Themes.SkinCatalog.Get(skinName);
+            var isDark = dark ?? IsDarkTheme;
+            var (bg, fg) = skin.TitleBarColors(isDark);
 
-            foreach (var key in skinDict.Keys)
-            {
-                Current.Resources[key] = skinDict[key];
-            }
+            Current.Resources["Skin.TitleBarBrush"] = new System.Windows.Media.SolidColorBrush(bg);
+            Current.Resources["Skin.TitleBarTextBrush"] = new System.Windows.Media.SolidColorBrush(fg);
 
-            // 切换 MaterialDesign 主色调
+            // 切换 MaterialDesign 主色调（POC 已验证：BundledTheme 属性热切不破坏 BaseTheme 跟随）
             if (Current.Resources.MergedDictionaries.Count > 0 &&
                 Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)
             {
-                var (acc, sec) = skinName switch
-                {
-                    "Ocean" => (PrimaryColor.LightBlue, SecondaryColor.Cyan),
-                    "Forest" => (PrimaryColor.Green, SecondaryColor.LightGreen),
-                    "Sunset" => (PrimaryColor.Orange, SecondaryColor.Amber),
-                    _ => (PrimaryColor.DeepPurple, SecondaryColor.Purple),
-                };
-                theme.PrimaryColor = acc;
-                theme.SecondaryColor = sec;
+                theme.PrimaryColor = skin.Primary;
+                theme.SecondaryColor = skin.Secondary;
             }
 
-            Log.Information("皮肤切换: {Skin}", skinName);
+            Log.Information("皮肤切换: {Skin} ({Base})", skin.Name, isDark ? "Dark" : "Light");
         }
         catch (Exception ex)
         {

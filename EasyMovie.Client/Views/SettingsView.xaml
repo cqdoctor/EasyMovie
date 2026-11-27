@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:themes="clr-namespace:EasyMovie.Client.Themes"
              mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="700">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -13,26 +14,50 @@
 
                 <!-- 外观 -->
                 <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
-                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Appearance}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
-                        <WrapPanel Grid.Row="1">
-                            <Button x:Name="SkinDarkBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Dark" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinDark}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Settings_Appearance}" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+
+                        <!-- 明暗主题：随系统 / 深色 / 浅色 -->
+                        <TextBlock Text="{DynamicResource Settings_Theme}" FontSize="13" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <Button x:Name="ThemeSystemBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Theme_Click" Tag="System"
+                                    Width="96" Height="34" Margin="0,0,10,0">
+                                <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></Button.ContentTemplate>
                             </Button>
-                            <Button x:Name="SkinOceanBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Ocean" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#4FC3F7" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinOcean}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                            <Button x:Name="ThemeDarkBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Theme_Click" Tag="Dark"
+                                    Width="96" Height="34" Margin="0,0,10,0">
+                                <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></Button.ContentTemplate>
                             </Button>
-                            <Button x:Name="SkinForestBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Forest" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#81C784" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinForest}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
+                            <Button x:Name="ThemeLightBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Theme_Click" Tag="Light"
+                                    Width="96" Height="34">
+                                <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></Button.ContentTemplate>
                             </Button>
-                            <Button x:Name="SkinSunsetBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Sunset" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#FFB74D" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinSunset}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                            <Button x:Name="SkinLightBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Light" Width="100" Height="70" Margin="0,0,0,6">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinLight}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                        </WrapPanel>
-                    </Grid>
+                        </StackPanel>
+
+                        <!-- 皮肤色板：数据来自 SkinCatalog.All，新增皮肤不必改这里 -->
+                        <ItemsControl x:Name="SkinItems" ItemsSource="{Binding Source={x:Static themes:SkinCatalog.All}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type themes:SkinDescriptor}">
+                                    <Button Click="Skin_Click" Tag="{Binding Name}" Width="104" Height="72" Margin="0,0,12,0"
+                                            Style="{StaticResource MaterialDesignRaisedButton}">
+                                        <Grid>
+                                            <Border BorderBrush="{DynamicResource MaterialDesignBody}" BorderThickness="2" CornerRadius="4"
+                                                    Margin="-6" Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <StackPanel>
+                                                <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Center"
+                                                        Background="{Binding SwatchBrush}" />
+                                                <TextBlock Text="{Binding DisplayKey, Converter={StaticResource LocalizeConverter}}"
+                                                           Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </Border>
 
                 <!-- 语言设置 -->

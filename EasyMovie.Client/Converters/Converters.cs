@@ -298,3 +298,13 @@ public class PlaybackProgressConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>把语言键解析成当前界面文案。用于数据模板里绑定 SkinDescriptor.DisplayKey 这类键名。</summary>
+public sealed class LocalizeConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value is string key ? LanguageManager.GetString(key) : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

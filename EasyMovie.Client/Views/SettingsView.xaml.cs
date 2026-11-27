@@ -13,6 +13,8 @@ using EasyMovie.Core.Models;
 using EasyMovie.Core.Services;
 using EasyMovie.Data;
 using EasyMovie.Data.Repositories;
+using EasyMovie.Client.Themes;
+using EasyMovie.Core;
 using EasyMovie.Tools.ImportExport;
 using EasyMovie.Tools.MovieApi;
 using EasyMovie.Client.ViewModels;
@@ -40,6 +42,7 @@ public partial class SettingsView : UserControl
         DoubanCookieBox.Text = AppSettings.DoubanCookie ?? "";
         OmdbKeyBox.Text = AppSettings.OmdbApiKey ?? "";
         UpdateSkinStyles();
+        UpdateThemeStyles();
         UpdateLanguageStyles();
         InitBackupSettings();
         InitAISettings();
@@ -59,15 +62,33 @@ public partial class SettingsView : UserControl
         }
     }
 
+    /// <summary>皮肤选中态由数据模型驱动，新增皮肤只需在 SkinCatalog.All 加一行。</summary>
     private void UpdateSkinStyles()
     {
-        var skin = AppSettings.SkinName;
-        if (string.IsNullOrEmpty(skin)) skin = App.IsDarkTheme ? "Dark" : "Light";
-        SkinDarkBtn.Opacity = skin == "Dark" ? 1.0 : 0.5;
-        SkinOceanBtn.Opacity = skin == "Ocean" ? 1.0 : 0.5;
-        SkinForestBtn.Opacity = skin == "Forest" ? 1.0 : 0.5;
-        SkinSunsetBtn.Opacity = skin == "Sunset" ? 1.0 : 0.5;
-        SkinLightBtn.Opacity = skin == "Light" ? 1.0 : 0.5;
+        var current = SkinCatalog.Get(AppSettings.SkinName).Name;
+        foreach (var skin in SkinCatalog.All)
+            skin.IsSelected = skin.Name == current;
+    }
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<AppThemeMode>(tag, out var mode)) return;
+        App.SetTheme(mode);
+        UpdateThemeStyles();
+        UpdateSkinStyles();
+    }
+
+    private void UpdateThemeStyles()
+    {
+        ThemeSystemBtn.Content = LanguageManager.GetString("Settings_ThemeSystem");
+        ThemeDarkBtn.Content = LanguageManager.GetString("Settings_ThemeDark");
+        ThemeLightBtn.Content = LanguageManager.GetString("Settings_ThemeLight");
+
+        var mode = AppSettings.Theme;
+        ThemeSystemBtn.BorderBrush = mode == AppThemeMode.System ? Foreground : Brushes.Transparent;
+        ThemeDarkBtn.BorderBrush = mode == AppThemeMode.Dark ? Foreground : Brushes.Transparent;
+        ThemeLightBtn.BorderBrush = mode == AppThemeMode.Light ? Foreground : Brushes.Transparent;
     }
 
     private void ZhLang_Click(object sender, RoutedEventArgs e)
@@ -87,6 +108,7 @@ public partial class SettingsView : UserControl
         var lang = LanguageManager.CurrentLanguage;
         ZhLangBtn.Opacity = lang == "zh-CN" ? 1.0 : 0.5;
         EnLangBtn.Opacity = lang == "en-US" ? 1.0 : 0.5;
+        UpdateThemeStyles();
     }
 
     private void SaveNetwork_Click(object sender, RoutedEventArgs e)

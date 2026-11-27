@@ -28,6 +28,9 @@ public static class AppSettings
         set { _current.Theme = value; Save(); }
     }
 
+    /// <summary>只改内存里的主题、不落盘。诊断开关（--ui-shot）临时切主题用，避免污染用户的 settings.json。</summary>
+    public static void SetThemeInMemory(AppThemeMode mode) => _current.Theme = mode;
+
     /// <summary>当前是否为深色主题（考虑系统主题）</summary>
     public static bool IsDarkTheme => _current.Theme switch
     {

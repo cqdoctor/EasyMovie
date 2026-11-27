@@ -5,11 +5,8 @@
     <!-- 公共样式模板（颜色通过 DynamicResource 引用 Skin 刷子） -->
     <!-- ============================================ -->
 
-    <!-- 滚动条皮肤颜色刷子（LoadSkin 会覆盖） -->
-    <SolidColorBrush x:Key="Skin.ScrollBarThumbBrush" Color="#55FFFFFF" />
-    <SolidColorBrush x:Key="Skin.ScrollBarThumbHoverBrush" Color="#AAFFFFFF" />
-
-    <!-- 滚动条：继承 MaterialDesign 原生模板，仅调窄宽度 -->
+    <!-- 滚动条：继承 MaterialDesign 原生模板，仅调窄宽度。
+         旧的 Skin.ScrollBarThumb* 刷子全项目零引用（原生模板不读它们），已在 2026-11-27 清理。 -->
     <Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}">
         <Setter Property="Width" Value="10" />
         <Setter Property="MinWidth" Value="10" />
