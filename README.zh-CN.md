@@ -121,6 +121,7 @@
 
 ### 🎨 界面与体验
 - 浅色 / 深色 / 随系统三态主题，即时切换；5 套皮肤集中定义在 `Themes/SkinCatalog.cs`，新增皮肤不用改界面代码
+- 界面外壳（区块标记条、柱条、图例、卡片渐变）引用主题主/次色刷子而非写死色值，换肤即整体重绘；图表系列色与标签色板**故意保留**硬编码，`acceptance/theme-audit.js` 会在品牌色重新混进外壳时失败
 - 标题栏颜色按皮肤 × 明暗派生，文字色按对比度自动取黑或白
 - **中英双语界面**，切换即时生效、无需重启
 - 折叠式导航分组，Material Design 对话框替代系统 MessageBox
@@ -140,7 +141,7 @@
 
 1. `LanguageManager.GetString` 取词失败时退化为键名而不是抛异常，单条坏数据不能带崩程序；
 2. `ValidateDictionary` 启动时把每条都实例化一遍，坏键在 `logs/startup.log` 里点名；
-3. `MovieListHeadlessTest` 逐条实例化两套词典，再真把界面切成 `en-US` 遍历控件树，残留中文即失败。`acceptance/i18n-audit.js` 负责静态那一半：统计硬编码中文，并校验所有被引用的键在两套词典里都存在（有缺口即 `exitCode=1`）。
+3. `MovieListHeadlessTest` 逐条实例化两套词典，再真把界面切成 `en-US` 遍历控件树，残留中文即失败。`acceptance/i18n-audit.js` 负责静态那一半：统计硬编码中文，并校验所有被引用的键在两套词典里都存在（有缺口即 `exitCode=1`）。`acceptance/theme-audit.js` 管视觉那一半：外壳里出现写死的品牌色即失败，图表系列色与标签色板走白名单。
 
 新增语言只需两件事：复制一份词典，再在设置的语言切换里加一项。
 
@@ -225,7 +226,7 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 | `--navbench` | 把每个页面的导航耗时写进 `logs/startup.log`（`[导航]` 行） |
 | `--probe-lang` | 只解析语言词典然后退出，用于在不创建窗口的情况下诊断资源加载 |
 | `--selftest <n>` | 按脚本驱动播放器，配合截图做验收 |
-| `--ui-shot[=目录]` | 用真实主窗口渲染明暗两套主题到 `ui-shot-*.png` 后退出——标题栏皮肤只有这条路能截到（不改动 `settings.json`） |
+| `--ui-shot[=目录]` | 用真实主窗口逐页（首页/统计/关系/热力图）渲染明暗两套主题到 `ui-shot-*.png` 后退出——标题栏皮肤与逐页配色只有这条路能截到（不改动 `settings.json`） |
 
 ## 📋 开发进度
 

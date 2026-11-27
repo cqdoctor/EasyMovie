@@ -121,6 +121,7 @@ Download `EasyMovie-win-x64.zip` from [Releases](https://github.com/cqdoctor/Eas
 
 ### 🎨 UI & Experience
 - Light / dark / follow-system theme with live switching; five colour skins defined in one catalog (`Themes/SkinCatalog.cs`) — adding a skin needs no view changes
+- UI chrome (section markers, bars, legends, card gradients) references the theme's primary/secondary brushes rather than fixed hex, so a skin switch repaints the whole app; chart series and tag palettes stay hardcoded on purpose, and `acceptance/theme-audit.js` fails if brand colours creep back into chrome
 - The title-bar colours are derived from the active skin **and** the current light/dark mode, with automatic black/white text contrast
 - **Bilingual UI (zh-CN / en-US)** — switching applies live, no restart
 - Collapsible navigation groups, Material Design dialogs instead of system message boxes
@@ -140,7 +141,7 @@ Three guards keep it that way, because a missing key is silent by design (`Dynam
 
 1. `LanguageManager.GetString` degrades to the key name instead of throwing, so one bad entry cannot take the app down.
 2. `ValidateDictionary` instantiates every entry at startup and names any bad key in `logs/startup.log`.
-3. `MovieListHeadlessTest` instantiates both dictionaries entry by entry, then swaps the UI to `en-US` and walks the real control trees, failing on any Chinese left behind. `acceptance/i18n-audit.js` does the static half: it counts hardcoded Chinese and verifies every referenced key exists in both dictionaries (`exitCode=1` on any gap).
+3. `MovieListHeadlessTest` instantiates both dictionaries entry by entry, then swaps the UI to `en-US` and walks the real control trees, failing on any Chinese left behind. `acceptance/i18n-audit.js` does the static half: it counts hardcoded Chinese and verifies every referenced key exists in both dictionaries (`exitCode=1` on any gap). `acceptance/theme-audit.js` covers the visual side: it flags brand colours hardcoded into UI chrome while exempting chart series and tag palettes.
 
 Adding a language means two things: copy a dictionary, and add the language to the switch in Settings.
 
@@ -225,7 +226,7 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 | `--navbench` | Logs per-page navigation cost to `logs/startup.log` (`[导航]` lines) |
 | `--probe-lang` | Resolves the language dictionaries and exits — used to diagnose resource loading without building a window |
 | `--selftest <n>` | Drives the player through a scripted sequence for screenshot verification |
-| `--ui-shot[=dir]` | Renders the real main window in both light and dark themes to `ui-shot-*.png`, then exits — the only way to capture the title-bar skin (it never touches `settings.json`) |
+| `--ui-shot[=dir]` | Renders the real main window page by page (Dashboard / Statistics / Relation / Heatmap) under both light and dark themes to `ui-shot-*.png`, then exits — the only way to capture the title-bar skin and page-level colour work (never touches `settings.json`) |
 
 ## 📋 Development Progress
 
