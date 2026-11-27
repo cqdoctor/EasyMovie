@@ -88,8 +88,51 @@ internal static class Program
                 bt.BaseTheme = pristineBase;
             });
 
+            // ── 皮肤色资源守卫（2026-11-27 P1-a）──
+            // 界面外壳（区块标记条、柱条、图例、卡片渐变）已改为引用语义刷子和皮肤色资源，
+            // 它们全都不存在于 XAML 里、而是运行时由 LoadSkin 写进资源字典。
+            // 这里逐个皮肤断言：刷子能取到、Skin.PrimaryColor 与刷子同色、不同皮肤确实不同色。
+            // （渐变停点与 DropShadowEffect 只吃 Color，MDIX 又没有 .Color 键，所以另发了一份 Color 资源，
+            //  这一层最容易写错成"键名拼错 → 静默不生效"，所以必须断言。）
+            Step("皮肤色资源跟随皮肤切换", () =>
+            {
+                var originalSkin = EasyMovie.Core.AppSettings.SkinName;
+                var seen = new Dictionary<string, string>();
+                try
+                {
+                    foreach (var skin in EasyMovie.Client.Themes.SkinCatalog.All)
+                    {
+                        App.LoadSkin(skin.Name, App.IsDarkTheme);
+                        var brush = ResolveAnyColor("MaterialDesign.Brush.Primary");
+                        var color = ResolveAnyColor("Skin.PrimaryColor");
+                        var light = ResolveAnyColor("Skin.PrimaryLightColor");
+                        var secondary = ResolveAnyColor("Skin.SecondaryColor");
+                        var bar = EasyMovie.Client.Themes.SkinPalette.Primary;
+
+                        if (brush == null) { Failures.Add($"皮肤 {skin.Name}: MaterialDesign.Brush.Primary 缺失"); continue; }
+                        if (color == null) { Failures.Add($"皮肤 {skin.Name}: Skin.PrimaryColor 缺失（渐变会退回默认色）"); continue; }
+                        if (light == null) Failures.Add($"皮肤 {skin.Name}: Skin.PrimaryLightColor 缺失");
+                        if (secondary == null) Failures.Add($"皮肤 {skin.Name}: Skin.SecondaryColor 缺失");
+                        if (color != brush) Failures.Add($"皮肤 {skin.Name}: Skin.PrimaryColor({color}) 与主色刷子({brush}) 不一致");
+                        if (bar != brush) Failures.Add($"皮肤 {skin.Name}: SkinPalette.Primary({bar}) 与主色刷子({brush}) 不一致");
+                        if (light != null && light == color) Failures.Add($"皮肤 {skin.Name}: 渐变两停点同色，卡片看起来是块死板的纯色");
+
+                        seen[skin.Name] = color.ToString()!;
+                        Report($"{skin.Name,-7} Primary={color} Light={light} Secondary={secondary}");
+                    }
+
+                    // 五套皮肤至少要有 3 种不同主色，否则说明主色没真的跟着皮肤走
+                    var distinct = seen.Values.Distinct().Count();
+                    Report($"不同主色 {distinct} 种 / {seen.Count} 套皮肤");
+                    if (distinct < 3) Failures.Add($"皮肤主色区分度不足：只有 {distinct} 种");
+                }
+                finally
+                {
+                    App.LoadSkin(originalSkin, App.IsDarkTheme);
+                }
+            });
+
             // ── 自定义强调色可行性 POC（2026-11-27）──
-            // 换肤升级的前提：MDIX 5.2 的 PaletteHelper 能否在 BundledTheme 已就位时热切任意 Color，
             // 且不破坏 BundledTheme.BaseTheme（System 深浅色跟随靠它）。这是升级方案的 go/no-go 闸门。
             Step("主题 API POC：自定义色热切 + BundledTheme 共存", () =>
             {
@@ -476,6 +519,14 @@ internal static class Program
     /// <summary>取主题刷子的实际颜色；键不存在或类型不对返回 null。</summary>
     private static System.Windows.Media.Color? ResolveColor(string key)
         => Application.Current?.TryFindResource(key) is System.Windows.Media.SolidColorBrush b ? b.Color : null;
+
+    /// <summary>取颜色资源：既接受 Brush（MDIX 刷子）也接受裸 Color（渐变停点用的 Skin.*Color）。</summary>
+    private static System.Windows.Media.Color? ResolveAnyColor(string key) => Application.Current?.TryFindResource(key) switch
+    {
+        System.Windows.Media.SolidColorBrush b => b.Color,
+        System.Windows.Media.Color c => c,
+        _ => null,
+    };
 
     private static void Report(string msg) => Console.WriteLine($"     -> {msg}");
 

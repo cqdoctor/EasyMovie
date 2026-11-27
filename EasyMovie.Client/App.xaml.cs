@@ -499,12 +499,31 @@ public partial class App : Application
                 theme.SecondaryColor = skin.Secondary;
             }
 
+            // 发布主/次色（Color 版）：LinearGradientBrush.GradientStop.Color 和 DropShadowEffect.Color
+            // 只吃 Color，套不进 Brush 资源，MDIX 也没有 MaterialDesign.Brush.Primary.Color 这个键（实测缺失），
+            // 所以由皮肤自己发一份，界面上的渐变与阴影才能跟着换肤走。
+            PublishSkinColors();
+
             Log.Information("皮肤切换: {Skin} ({Base})", skin.Name, isDark ? "Dark" : "Light");
         }
         catch (Exception ex)
         {
             Log.Error(ex, "皮肤加载失败: {Skin}", skinName);
         }
+    }
+
+    /// <summary>把当前 MDIX 主/次色以 Color 形式写进资源，供渐变停点与阴影使用。</summary>
+    private static void PublishSkinColors()
+    {
+        static Color? Read(string key)
+            => Current?.TryFindResource(key) is SolidColorBrush b ? b.Color : null;
+
+        if (Read("MaterialDesign.Brush.Primary") is { } primary)
+            Current!.Resources["Skin.PrimaryColor"] = primary;
+        if (Read("MaterialDesign.Brush.Primary.Light") is { } light)
+            Current!.Resources["Skin.PrimaryLightColor"] = light;
+        if (Read("MaterialDesign.Brush.Secondary") is { } secondary)
+            Current!.Resources["Skin.SecondaryColor"] = secondary;
     }
 
     /// <summary>检测到新视频文件，自动导入到电影库</summary>

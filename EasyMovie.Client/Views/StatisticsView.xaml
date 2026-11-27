@@ -20,12 +20,12 @@
                 <Border CornerRadius="12" Width="155" Padding="16,14" Margin="0,0,10,10">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#7C4DFF" Offset="0"/>
-                            <GradientStop Color="#B388FF" Offset="1"/>
+                            <GradientStop Color="{DynamicResource Skin.PrimaryColor}" Offset="0"/>
+                            <GradientStop Color="{DynamicResource Skin.PrimaryLightColor}" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
                     <Border.Effect>
-                        <DropShadowEffect Color="#7C4DFF" Opacity="0.3" BlurRadius="8" ShadowDepth="2"/>
+                        <DropShadowEffect Color="{DynamicResource Skin.PrimaryColor}" Opacity="0.3" BlurRadius="8" ShadowDepth="2"/>
                     </Border.Effect>
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Stats_TotalMovies}" FontSize="11"
@@ -180,7 +180,7 @@
                     </Border.Effect>
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                            <Border Width="4" Height="20" CornerRadius="2" Background="#7C4DFF" Margin="0,0,8,0"/>
+                            <Border Width="4" Height="20" CornerRadius="2" Background="{DynamicResource MaterialDesign.Brush.Primary}" Margin="0,0,8,0"/>
                             <TextBlock Text="{DynamicResource Stats_RatingDist}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="RatingChart">
@@ -194,11 +194,14 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Label}" FontSize="11"
                                                    VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
-                                        <Border Grid.Column="1" Background="#E8E0F7" CornerRadius="4" Height="16" VerticalAlignment="Center">
-                                            <Border Background="#7C4DFF" CornerRadius="4"
+                                        <!-- 轨道用半透明中性灰：深浅主题下都不刺眼，也不会和换肤后的主色打架。
+                                             不能用"主色刷子 + Opacity"当轨道——它是填充条的父节点，会把填充条一起淡掉。 -->
+                                        <Grid Grid.Column="1" Height="16" VerticalAlignment="Center">
+                                            <Border Background="#26808080" CornerRadius="4" Height="16"/>
+                                            <Border Background="{DynamicResource MaterialDesign.Brush.Primary}" CornerRadius="4"
                                                     HorizontalAlignment="Left"
                                                     Width="{Binding BarWidth}" Height="16" />
-                                        </Border>
+                                        </Grid>
                                         <TextBlock Grid.Column="2" Text="{Binding CountText}" FontSize="11"
                                                    VerticalAlignment="Center" HorizontalAlignment="Right"
                                                    FontWeight="SemiBold" />
@@ -229,16 +232,18 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding YearText}" FontSize="11"
                                                    VerticalAlignment="Center" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
-                                        <Border Grid.Column="1" Background="#E8F5E9" CornerRadius="4" Height="16" VerticalAlignment="Center">
+                                        <!-- 轨道半透明中性灰，同评分分布；两段填充色其中「总数」用皮肤主色 -->
+                                        <Grid Grid.Column="1" Height="16" VerticalAlignment="Center">
+                                            <Border Background="#26808080" CornerRadius="4" Height="16"/>
                                             <StackPanel Orientation="Horizontal">
-                                                <Border Background="#7C4DFF" CornerRadius="4,0,0,4"
+                                                <Border Background="{DynamicResource MaterialDesign.Brush.Primary}" CornerRadius="4,0,0,4"
                                                         HorizontalAlignment="Left"
                                                         Width="{Binding AddedWidth}" Height="16" />
                                                 <Border Background="#4CAF50" CornerRadius="0,4,4,0"
                                                         HorizontalAlignment="Left"
                                                         Width="{Binding WatchedWidth}" Height="16" />
                                             </StackPanel>
-                                        </Border>
+                                        </Grid>
                                         <TextBlock Grid.Column="2" Text="{Binding YearSummary}" FontSize="10"
                                                    VerticalAlignment="Center" HorizontalAlignment="Right"
                                                    Foreground="{DynamicResource MaterialDesignHintForeground}" />
@@ -247,7 +252,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Border Width="12" Height="12" Background="#7C4DFF" CornerRadius="3" Margin="0,0,4,0" />
+                            <Border Width="12" Height="12" Background="{DynamicResource MaterialDesign.Brush.Primary}" CornerRadius="3" Margin="0,0,4,0" />
                             <TextBlock Text="{DynamicResource Stats_Total}" FontSize="10" Margin="0,0,14,0" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
                             <Border Width="12" Height="12" Background="#4CAF50" CornerRadius="3" Margin="0,0,4,0" />
                             <TextBlock Text="{DynamicResource Stats_Watched}" FontSize="10" Foreground="{DynamicResource MaterialDesignHintForeground}"/>
@@ -350,7 +355,7 @@
                     </Border.Effect>
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                            <Border Width="4" Height="20" CornerRadius="2" Background="#9C27B0" Margin="0,0,8,0"/>
+                            <Border Width="4" Height="20" CornerRadius="2" Background="{DynamicResource MaterialDesign.Brush.Secondary}" Margin="0,0,8,0"/>
                             <TextBlock Text="{DynamicResource Stats_DirectorRank}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="DirectorChart">
@@ -363,19 +368,20 @@
                                             <ColumnDefinition Width="70" />
                                             <ColumnDefinition Width="36" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="22" Height="22" CornerRadius="11" Background="#F3E5F5" VerticalAlignment="Center">
+                                        <Border Width="22" Height="22" CornerRadius="11" Background="#26808080" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Rank}" FontSize="10" FontWeight="Bold"
                                                        VerticalAlignment="Center" HorizontalAlignment="Center"
-                                                       Foreground="#9C27B0" />
+                                                       Foreground="{DynamicResource MaterialDesign.Brush.Secondary}" />
                                         </Border>
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding Name}" />
-                                        <Border Grid.Column="2" Background="#F3E5F5" CornerRadius="4" Height="16" VerticalAlignment="Center">
-                                            <Border Background="#9C27B0" CornerRadius="4"
+                                        <Grid Grid.Column="2" Height="16" VerticalAlignment="Center">
+                                            <Border Background="#26808080" CornerRadius="4" Height="16"/>
+                                            <Border Background="{DynamicResource MaterialDesign.Brush.Secondary}" CornerRadius="4"
                                                     HorizontalAlignment="Left"
                                                     Width="{Binding BarWidth}" Height="16" />
-                                        </Border>
+                                        </Grid>
                                         <TextBlock Grid.Column="3" Text="{Binding CountText}" FontSize="11"
                                                    VerticalAlignment="Center" HorizontalAlignment="Right"
                                                    FontWeight="SemiBold" Foreground="{DynamicResource MaterialDesignHintForeground}"/>

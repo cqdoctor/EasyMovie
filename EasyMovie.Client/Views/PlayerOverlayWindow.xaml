@@ -87,7 +87,7 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Button x:Name="ResumeYesBtn" Content="{DynamicResource Player_ResumeYes}"
                             Style="{StaticResource MaterialDesignRaisedButton}"
-                            Foreground="White" Background="#7C4DFF" Margin="0,0,8,0"
+                            Foreground="White" Background="{DynamicResource MaterialDesign.Brush.Primary}" Margin="0,0,8,0"
                             Click="ResumeYes_Click" Cursor="Hand" />
                     <Button x:Name="ResumeNoBtn"
                             Style="{StaticResource MaterialDesignFlatButton}"

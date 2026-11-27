@@ -14,7 +14,7 @@
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <materialDesign:PackIcon Kind="Graph" Width="22" Height="22"
-                                             Foreground="#7C4DFF" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                             Foreground="{DynamicResource MaterialDesign.Brush.Primary}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock Text="{DynamicResource Relation_Title}" FontSize="18" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="0,0,16,0" />
                     <TextBlock x:Name="SummaryText" FontSize="12" Foreground="#89898989"
@@ -80,7 +80,7 @@
                         <TextBlock Text="{DynamicResource Relation_Legend}" FontSize="11" FontWeight="SemiBold"
                                    Foreground="#DDDDDD" Margin="0,0,0,6" />
                         <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <Rectangle Width="24" Height="3" Fill="#7C4DFF" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Rectangle Width="24" Height="3" Fill="{DynamicResource MaterialDesign.Brush.Primary}" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <TextBlock Text="{DynamicResource Relation_DirectorLink}" FontSize="10" Foreground="#BBBBBB" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -100,7 +100,7 @@
                             <TextBlock Text="{DynamicResource Relation_DecadeLink}" FontSize="10" Foreground="#BBBBBB" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,2">
-                            <Rectangle Width="24" Height="3" Fill="#9C27B0" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Rectangle Width="24" Height="3" Fill="{DynamicResource MaterialDesign.Brush.Secondary}" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <TextBlock Text="{DynamicResource Relation_MultiLink}" FontSize="10" Foreground="#BBBBBB" />
                         </StackPanel>
                     </StackPanel>

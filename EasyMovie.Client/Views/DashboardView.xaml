@@ -59,8 +59,8 @@
                 <Border Grid.Column="0" x:Name="StatCard0" CornerRadius="10" Padding="12,10" Margin="0,0,8,0">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#7C4DFF" Offset="0"/>
-                            <GradientStop Color="#B388FF" Offset="1"/>
+                            <GradientStop Color="{DynamicResource Skin.PrimaryColor}" Offset="0"/>
+                            <GradientStop Color="{DynamicResource Skin.PrimaryLightColor}" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
                     <StackPanel>

@@ -196,13 +196,18 @@ public partial class WatchHeatmapView : UserControl
     private void BuildStatsCards(int totalMovies, int totalDays, int maxPerDay, int longestStreak)
     {
         StatsPanel.Children.Clear();
-        AddStatCard(L("Heatmap_TotalMovies"), string.Format(L("Heatmap_WatchedCount"), totalMovies), "#7C4DFF", "#B388FF");
-        AddStatCard(L("Heatmap_WatchedDays"), string.Format(L("Heatmap_DayCount"), totalDays), "#00BFA5", "#64FFDA");
-        AddStatCard(L("Heatmap_MaxPerDay"), string.Format(L("Heatmap_WatchedCount"), maxPerDay), "#FF6D00", "#FFD180");
-        AddStatCard(L("Heatmap_LongestStreak"), string.Format(L("Heatmap_DayCount"), longestStreak), "#D500F9", "#EA80FC");
+        // 第一张卡跟随皮肤主色（原来是写死的品牌紫），其余三张保留各自的区分色
+        AddStatCard(L("Heatmap_TotalMovies"), string.Format(L("Heatmap_WatchedCount"), totalMovies),
+            EasyMovie.Client.Themes.SkinPalette.Primary, EasyMovie.Client.Themes.SkinPalette.PrimaryLight);
+        AddStatCard(L("Heatmap_WatchedDays"), string.Format(L("Heatmap_DayCount"), totalDays),
+            Color.FromRgb(0x00, 0xBF, 0xA5), Color.FromRgb(0x64, 0xFF, 0xDA));
+        AddStatCard(L("Heatmap_MaxPerDay"), string.Format(L("Heatmap_WatchedCount"), maxPerDay),
+            Color.FromRgb(0xFF, 0x6D, 0x00), Color.FromRgb(0xFF, 0xD1, 0x80));
+        AddStatCard(L("Heatmap_LongestStreak"), string.Format(L("Heatmap_DayCount"), longestStreak),
+            Color.FromRgb(0xD5, 0x00, 0xF9), Color.FromRgb(0xEA, 0x80, 0xFC));
     }
 
-    private void AddStatCard(string label, string value, string color1, string color2)
+    private void AddStatCard(string label, string value, Color color1, Color color2)
     {
         var border = new Border
         {
@@ -210,10 +215,7 @@ public partial class WatchHeatmapView : UserControl
             Width = 155,
             Padding = new Thickness(16, 14, 16, 14),
             Margin = new Thickness(0, 0, 10, 10),
-            Background = new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString(color1)!,
-                (Color)ColorConverter.ConvertFromString(color2)!,
-                new Point(0, 0), new Point(1, 1)),
+            Background = new LinearGradientBrush(color1, color2, new Point(0, 0), new Point(1, 1)),
         };
         var sp = new StackPanel();
         sp.Children.Add(new TextBlock

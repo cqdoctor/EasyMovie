@@ -314,24 +314,32 @@ public partial class MainWindow : Window
 
     private void CaptureUiShots(string dir, EasyMovie.Core.AppThemeMode restoreTheme)
     {
+        // 逐页出图：首页看不出统计页/关系页/热力图的配色，换肤改动要能逐页核对前后差异
+        var pages = new[] { "Dashboard", "Statistics", "Relation", "Heatmap" };
         try
         {
             Directory.CreateDirectory(dir);
             foreach (var mode in new[] { EasyMovie.Core.AppThemeMode.Light, EasyMovie.Core.AppThemeMode.Dark })
             {
                 App.SetTheme(mode, persist: false);
-                UpdateLayout();
-                // 主题刷子是 DynamicResource，必须让布局/绑定先跑一轮才画得出来
-                Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                foreach (var page in pages)
+                {
+                    NavigateTo(page);
+                    // 切页后数据是异步加载的，必须泵消息让查询和绑定跑完，否则截到空图表
+                    Pump(700);
+                    UpdateLayout();
+                    // 主题刷子是 DynamicResource，再走一轮让新刷子落地
+                    Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
 
-                var bmp = new RenderTargetBitmap(
-                    (int)Math.Max(ActualWidth, 1), (int)Math.Max(ActualHeight, 1),
-                    96, 96, PixelFormats.Pbgra32);
-                bmp.Render(this);
-                var path = Path.Combine(dir, $"ui-shot-{mode}.png");
-                using var stream = File.Create(path);
-                new PngBitmapEncoder { Frames = { BitmapFrame.Create(bmp) } }.Save(stream);
-                App.LogStartup($"[ui-shot] {mode} -> {path}");
+                    var bmp = new RenderTargetBitmap(
+                        (int)Math.Max(ActualWidth, 1), (int)Math.Max(ActualHeight, 1),
+                        96, 96, PixelFormats.Pbgra32);
+                    bmp.Render(this);
+                    var path = Path.Combine(dir, $"ui-shot-{page}-{mode}.png");
+                    using var stream = File.Create(path);
+                    new PngBitmapEncoder { Frames = { BitmapFrame.Create(bmp) } }.Save(stream);
+                    App.LogStartup($"[ui-shot] {page}/{mode} -> {path}");
+                }
             }
         }
         catch (Exception ex)
@@ -344,6 +352,18 @@ public partial class MainWindow : Window
             EasyMovie.Core.AppSettings.SetThemeInMemory(restoreTheme);
             Application.Current.Shutdown();
         }
+    }
+
+    /// <summary>在 UI 线程上开一个嵌套消息泵等待若干毫秒：Thread.Sleep 会卡住渲染，截出来的图是半成品。</summary>
+    private static void Pump(int ms)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var timer = new System.Windows.Threading.DispatcherTimer(
+            TimeSpan.FromMilliseconds(ms), System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) => frame.Continue = false, Application.Current.Dispatcher);
+        timer.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        timer.Stop();
     }
 
     private async void PreWarmViews()
