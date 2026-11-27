@@ -120,7 +120,8 @@ Download `EasyMovie-win-x64.zip` from [Releases](https://github.com/cqdoctor/Eas
 - Defaults cover search / add / delete / refresh / cycle view and the full player control set
 
 ### 🎨 UI & Experience
-- Light / dark / follow-system theme, several colour skins
+- Light / dark / follow-system theme with live switching; five colour skins defined in one catalog (`Themes/SkinCatalog.cs`) — adding a skin needs no view changes
+- The title-bar colours are derived from the active skin **and** the current light/dark mode, with automatic black/white text contrast
 - **Bilingual UI (zh-CN / en-US)** — switching applies live, no restart
 - Collapsible navigation groups, Material Design dialogs instead of system message boxes
 - Failures are summarized in a localized message that points at `logs/crash.log` for the details
@@ -224,6 +225,7 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 | `--navbench` | Logs per-page navigation cost to `logs/startup.log` (`[导航]` lines) |
 | `--probe-lang` | Resolves the language dictionaries and exits — used to diagnose resource loading without building a window |
 | `--selftest <n>` | Drives the player through a scripted sequence for screenshot verification |
+| `--ui-shot[=dir]` | Renders the real main window in both light and dark themes to `ui-shot-*.png`, then exits — the only way to capture the title-bar skin (it never touches `settings.json`) |
 
 ## 📋 Development Progress
 

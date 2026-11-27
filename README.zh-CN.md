@@ -120,7 +120,8 @@
 - 默认覆盖搜索 / 添加 / 删除 / 刷新 / 切换视图以及整套播放控制
 
 ### 🎨 界面与体验
-- 明暗 / 跟随系统主题，多种配色皮肤
+- 浅色 / 深色 / 随系统三态主题，即时切换；5 套皮肤集中定义在 `Themes/SkinCatalog.cs`，新增皮肤不用改界面代码
+- 标题栏颜色按皮肤 × 明暗派生，文字色按对比度自动取黑或白
 - **中英双语界面**，切换即时生效、无需重启
 - 折叠式导航分组，Material Design 对话框替代系统 MessageBox
 - 出错时给出本地化的提示，并指向 `logs/crash.log` 看细节
@@ -224,6 +225,7 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 | `--navbench` | 把每个页面的导航耗时写进 `logs/startup.log`（`[导航]` 行） |
 | `--probe-lang` | 只解析语言词典然后退出，用于在不创建窗口的情况下诊断资源加载 |
 | `--selftest <n>` | 按脚本驱动播放器，配合截图做验收 |
+| `--ui-shot[=目录]` | 用真实主窗口渲染明暗两套主题到 `ui-shot-*.png` 后退出——标题栏皮肤只有这条路能截到（不改动 `settings.json`） |
 
 ## 📋 开发进度
 

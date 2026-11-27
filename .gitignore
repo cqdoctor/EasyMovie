@@ -153,3 +153,6 @@ tools/audit/probe_*
 tools/audit/proc.mjs
 tools/audit/sess.mjs
 tools/audit/*.txt
+
+## 根目录时间戳目录（2026-11-13/15/16 等）：误落在本仓库的 A 股审计产物，与 EasyMovie 无关，不进版本库
+/2026-*/

@@ -30,7 +30,7 @@ internal static class Program
     private static readonly List<string> AsyncErrors = new();
 
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         // 静默 logger 即可：DbHelper.WarmupAsync 内的 Log.* 调用在 Log.Logger 非空时安全（不需要 Console/File 包）
@@ -47,6 +47,132 @@ internal static class Program
             Step("创建 WPF Application", () => { _ = Application.Current; });
             Step("装配 App.xaml 的资源字典(MDIX/皮肤/字符串/转换器)", () => InitResources(app));
 
+            // ── MDIX 明暗切换机制探针（2026-11-27 定位"深色主题从来没生效"）──
+            // 关键事实，别再用错 API：
+            //   • BundledTheme 是 ResourceDictionary，字典在加载期一次性生成；之后赋 BaseTheme 只改 CLR 属性值、
+            //     **不重新生成字典** → Paper/Body 刷子纹丝不动，"点了深色按钮界面没变"。
+            //   • BundledTheme.PrimaryColor 赋值**是**生效的（主色切换没问题，只有明暗坏）。
+            //   • PaletteHelper.GetTheme()→SetBaseTheme()→SetTheme() 既能切明暗、又不丢主色。
+            Step("MDIX 明暗切换机制守卫（BaseTheme 赋值无效 / PaletteHelper 有效）", () =>
+            {
+                var bt = (MaterialDesignThemes.Wpf.BundledTheme)app.Resources.MergedDictionaries[0];
+                var h = new MaterialDesignThemes.Wpf.PaletteHelper();
+                var pristineBase = bt.BaseTheme;
+
+                // 1) 属性赋值不生效（这是 MDIX 5.2 的行为，我们据此选择了 PaletteHelper 路线）
+                var before = ResolveColor("MaterialDesignPaper");
+                bt.BaseTheme = pristineBase == MaterialDesignThemes.Wpf.BaseTheme.Dark
+                    ? MaterialDesignThemes.Wpf.BaseTheme.Light
+                    : MaterialDesignThemes.Wpf.BaseTheme.Dark;
+                var afterAssign = ResolveColor("MaterialDesignPaper");
+                Report($"BaseTheme 赋值前后 Paper={before} / {afterAssign}");
+                if (before != afterAssign)
+                    Report("   注意：MDIX 的 BaseTheme 赋值现在生效了，ApplyTheme 的 PaletteHelper 路线可简化");
+                bt.BaseTheme = pristineBase;
+
+                // 2) PaletteHelper 有效，且能保住主色
+                var keepPrimary = System.Windows.Media.Color.FromRgb(0x03, 0xA9, 0xF4);
+                h.SetTheme(MaterialDesignThemes.Wpf.Theme.Create(MaterialDesignThemes.Wpf.BaseTheme.Light, keepPrimary, keepPrimary));
+                var lightPaper = ResolveColor("MaterialDesignPaper");
+                var t = h.GetTheme();
+                t.SetBaseTheme(MaterialDesignThemes.Wpf.BaseTheme.Dark);
+                h.SetTheme(t);
+                var darkPaper = ResolveColor("MaterialDesignPaper");
+                var survived = h.GetTheme().PrimaryMid.Color;
+                Report($"PaletteHelper Light->{lightPaper} Dark->{darkPaper}，主色保留={survived}");
+                if (lightPaper is { } lp && darkPaper is { } dp && Bright(lp) < Bright(dp))
+                    Failures.Add("机制守卫: PaletteHelper 切明暗后 Paper 亮度方向不对");
+                if (survived != keepPrimary)
+                    Failures.Add($"机制守卫: 切明暗后主色丢失（{survived} != {keepPrimary}）");
+
+                bt.BaseTheme = pristineBase;
+            });
+
+            // ── 自定义强调色可行性 POC（2026-11-27）──
+            // 换肤升级的前提：MDIX 5.2 的 PaletteHelper 能否在 BundledTheme 已就位时热切任意 Color，
+            // 且不破坏 BundledTheme.BaseTheme（System 深浅色跟随靠它）。这是升级方案的 go/no-go 闸门。
+            Step("主题 API POC：自定义色热切 + BundledTheme 共存", () =>
+            {
+                var helper = new MaterialDesignThemes.Wpf.PaletteHelper();
+                var original = helper.GetTheme();
+                var bundled = (MaterialDesignThemes.Wpf.BundledTheme)app.Resources.MergedDictionaries[0];
+                var originalBase = bundled.BaseTheme;
+                try
+                {
+                    var custom = System.Windows.Media.Color.FromRgb(0x00, 0x96, 0x88);
+                    helper.SetTheme(MaterialDesignThemes.Wpf.Theme.Create(
+                        MaterialDesignThemes.Wpf.BaseTheme.Dark, custom, custom));
+                    var applied = helper.GetTheme().PrimaryMid.Color;
+                    Report($"SetTheme 自定义色后 PrimaryMid={applied}（期望 {custom}）");
+                    if (applied != custom) Failures.Add("POC: PaletteHelper.SetTheme 未改变 PrimaryMid");
+
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var c = System.Windows.Media.Color.FromRgb((byte)(20 + i * 20), 0x70, (byte)(200 - i * 20));
+                        helper.SetTheme(MaterialDesignThemes.Wpf.Theme.Create(
+                            MaterialDesignThemes.Wpf.BaseTheme.Dark, c, c));
+                    }
+                    Report("连续热切 8 次完成，无异常");
+                    if (bundled.BaseTheme != originalBase)
+                        Failures.Add("POC: 自定义色热切改动了 BundledTheme.BaseTheme（System 跟随会失效）");
+                }
+                finally
+                {
+                    helper.SetTheme(original);
+                    bundled.BaseTheme = originalBase;
+                }
+            });
+
+            // ── 主题 × 皮肤组合守卫（2026-11-27）──
+            // 旧实现的亮白皮肤配深色主题会白底突兀；这里跑全组合确认标题栏刷子被正确派生，
+            // 且皮肤选中态由数据模型驱动（新增皮肤无需改代码）。
+            Step("主题 × 皮肤全组合切换", () =>
+            {
+                var originalTheme = EasyMovie.Core.AppSettings.Theme;
+                var originalSkin = EasyMovie.Core.AppSettings.SkinName;
+                try
+                {
+                    foreach (var mode in new[] { EasyMovie.Core.AppThemeMode.System, EasyMovie.Core.AppThemeMode.Dark, EasyMovie.Core.AppThemeMode.Light })
+                    {
+                        App.SetTheme(mode);
+
+                        // 底色断言：只看标题栏刷子不够——2026-11-27 实测发现 App.ApplyTheme 里
+                        // `bundledTheme.BaseTheme = ...` 是**空操作**（BundledTheme 的字典在加载期一次性生成，
+                        // 之后改 CLR 属性不重新生成），Paper/Card/Body 三个刷子永远停在浅色，
+                        // 于是"点了深色按钮界面纹丝不动"。这里直接把解析后的刷子色纳入守卫。
+                        var paper = ResolveColor("MaterialDesignPaper");
+                        var body = ResolveColor("MaterialDesignBody");
+                        var wantDark = App.IsDarkTheme;
+                        Report($"{mode} -> Paper={paper} Body={body}（期望 {(wantDark ? "深" : "浅")}底{(wantDark ? "浅" : "深")}字）");
+                        if (paper == null || body == null)
+                            Failures.Add($"主题 {mode}: Paper/Body 刷子缺失");
+                        else
+                        {
+                            if (wantDark && Bright(paper.Value) > 0.55)
+                                Failures.Add($"主题 {mode}: 深色主题下 Paper 仍是亮色 {paper}");
+                            if (!wantDark && Bright(paper.Value) < 0.45)
+                                Failures.Add($"主题 {mode}: 浅色主题下 Paper 仍是暗色 {paper}");
+                        }
+
+                        foreach (var skin in EasyMovie.Client.Themes.SkinCatalog.All)
+                        {
+                            App.LoadSkin(skin.Name, App.IsDarkTheme);
+                            if (Application.Current.Resources["Skin.TitleBarBrush"] is not System.Windows.Media.SolidColorBrush bg
+                                || Application.Current.Resources["Skin.TitleBarTextBrush"] is not System.Windows.Media.SolidColorBrush fg)
+                                Failures.Add($"主题 {mode} + 皮肤 {skin.Name}: 标题栏刷子缺失");
+                            else if (App.IsDarkTheme && Bright(bg.Color) > 0.55 && Bright(fg.Color) > 0.55)
+                                Failures.Add($"主题 {mode} + 皮肤 {skin.Name}: 深色主题下亮底亮字");
+                        }
+                    }
+                    Report($"组合数 = 3 × {EasyMovie.Client.Themes.SkinCatalog.All.Count} = {3 * EasyMovie.Client.Themes.SkinCatalog.All.Count}");
+                }
+                finally
+                {
+                    App.SetTheme(originalTheme);
+                    App.LoadSkin(originalSkin, App.IsDarkTheme);
+                }
+            });
+
             // ── 语言资源守卫（2026-11-25 启动崩溃固化的回归项）──
             // 资源字典是延迟加载的：某个键第一次被取用时才去实例化它的 XAML 节点。
             // 若节点不合法（典型：<sys:String> </sys:String> 这种纯空白内容会被 XAML 折叠成 null），
@@ -61,6 +187,8 @@ internal static class Program
             // 这里把资源真切成 en-US，真实构造页面并遍历控件树，读每个可见文本属性，
             // 凡是含汉字的就点名——这是"英文环境下界面还有中文"这个问题的直接回归证据。
             Step("英文界面残留中文扫描(Settings/AI 页, 运行时)", EnglishUiCjkScan);
+
+            if (args.Contains("--skin-shots")) SkinShotCapture.Run();
 
             // 复刻真实启动顺序：先预热数据库（确保 schema + 回填外部评分），再查 MovieListView。
             // 否则真实库还没有 ExternalRating 列，SearchAsync 会报 no such column。这一步同时把 B1 应用到真实库。
@@ -318,6 +446,7 @@ internal static class Program
         app.Resources["BoolToVisibilityConverter"] = new BoolToVisibilityConverter();
         app.Resources["InverseBoolConverter"] = new InverseBoolConverter();
         app.Resources["PlayButtonToolTipConverter"] = new PlayButtonToolTipConverter();
+        app.Resources["LocalizeConverter"] = new LocalizeConverter();
     }
 
     private static void Merge(Application app, string packUri)
@@ -340,6 +469,13 @@ internal static class Program
             Failures.Add(name);
         }
     }
+
+    private static double Bright(System.Windows.Media.Color c)
+        => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
+
+    /// <summary>取主题刷子的实际颜色；键不存在或类型不对返回 null。</summary>
+    private static System.Windows.Media.Color? ResolveColor(string key)
+        => Application.Current?.TryFindResource(key) is System.Windows.Media.SolidColorBrush b ? b.Color : null;
 
     private static void Report(string msg) => Console.WriteLine($"     -> {msg}");
 

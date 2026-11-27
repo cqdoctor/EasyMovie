@@ -273,6 +273,7 @@ public partial class MainWindow : Window
         ContentRendered -= MainWindow_ContentRendered;
         App.LogStartup("ContentRendered 触发(关闭闪屏)");
         App.CloseSplash();
+        RunUiShotIfRequested();
         // 自动备份（同步拷贝整个数据库，可能数十 MB）延后 15 秒执行：彻底错开启动期
         // Dashboard 预载查询与首页渲染，避免争抢 SQLite 文件锁 / 磁盘 IO。
         _ = Task.Run(async () =>
@@ -280,6 +281,69 @@ public partial class MainWindow : Window
             try { await Task.Delay(TimeSpan.FromSeconds(15)); BackupService.EnsureAutoBackup(); }
             catch (Exception ex) { Log.Warning(ex, "启动后自动备份失败"); }
         });
+    }
+
+    /// <summary>诊断开关 <c>--ui-shot</c>：用真实主窗口渲染明暗两套主题的 PNG 后退出。
+    /// 离屏宿主（MovieListHeadlessTest）看不到 MainWindow 的标题栏皮肤，换肤改动只能靠人工点验；
+    /// 这个开关让"真机长什么样"变成可归档的证据，也能给以后的 UI 回归做前后对比。
+    /// 用法：EasyMovie.Client.exe --ui-shot[=输出目录]</summary>
+    private void RunUiShotIfRequested()
+    {
+        var arg = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--ui-shot", StringComparison.OrdinalIgnoreCase));
+        if (arg == null) return;
+
+        var dir = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : AppContext.BaseDirectory;
+        var restoreTheme = EasyMovie.Core.AppSettings.Theme;
+
+        // 推迟到 ApplicationIdle：此时闪屏已关、Dashboard 布局与绑定都已稳定。
+        // 再等 1.5s 让首页数据加载完，否则截出来的统计卡全是 0，看不出真实观感。
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var timer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(1500),
+            };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                CaptureUiShots(dir, restoreTheme);
+            };
+            timer.Start();
+        }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    private void CaptureUiShots(string dir, EasyMovie.Core.AppThemeMode restoreTheme)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            foreach (var mode in new[] { EasyMovie.Core.AppThemeMode.Light, EasyMovie.Core.AppThemeMode.Dark })
+            {
+                App.SetTheme(mode, persist: false);
+                UpdateLayout();
+                // 主题刷子是 DynamicResource，必须让布局/绑定先跑一轮才画得出来
+                Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+
+                var bmp = new RenderTargetBitmap(
+                    (int)Math.Max(ActualWidth, 1), (int)Math.Max(ActualHeight, 1),
+                    96, 96, PixelFormats.Pbgra32);
+                bmp.Render(this);
+                var path = Path.Combine(dir, $"ui-shot-{mode}.png");
+                using var stream = File.Create(path);
+                new PngBitmapEncoder { Frames = { BitmapFrame.Create(bmp) } }.Save(stream);
+                App.LogStartup($"[ui-shot] {mode} -> {path}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "ui-shot 失败");
+        }
+        finally
+        {
+            // 全程只动内存，用户的 settings.json 不受影响（皮肤没被改，无需回写）
+            EasyMovie.Core.AppSettings.SetThemeInMemory(restoreTheme);
+            Application.Current.Shutdown();
+        }
     }
 
     private async void PreWarmViews()
