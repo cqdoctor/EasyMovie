@@ -20,6 +20,17 @@ public static class SkinPalette
     /// <summary>次色（对应 MDIX SecondaryMid）。</summary>
     public static Color Secondary => Read("Skin.SecondaryColor", Color.FromRgb(0x9C, 0x27, 0xB0));
 
+    /// <summary>主色刷子，供设置页预览色块使用；冻结后可安全跨线程读取。</summary>
+    public static Brush PrimaryBrush
+    {
+        get
+        {
+            var brush = new SolidColorBrush(Primary);
+            brush.Freeze();
+            return brush;
+        }
+    }
+
     private static Color Read(string key, Color fallback)
         => Application.Current?.TryFindResource(key) is Color c ? c : fallback;
 }

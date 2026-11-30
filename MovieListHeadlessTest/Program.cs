@@ -132,6 +132,59 @@ internal static class Program
                 }
             });
 
+            // ── 自定义主色守卫（P1-b）──
+            // 统一走 PaletteHelper 单一路径后，自定义 HEX 必须真的改主色、不污染次色、
+            // 非法值安全回退、且还原预设后能回到皮肤原色。双写路径一旦复活，这里第一个失败。
+            Step("自定义 HEX 主色", () =>
+            {
+                var originalSkin = EasyMovie.Core.AppSettings.SkinName;
+                var originalCustom = EasyMovie.Core.AppSettings.CustomPrimaryHex;
+                try
+                {
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory(null);
+                    App.LoadSkin("Dark", App.IsDarkTheme);
+                    var presetPrimary = ResolveAnyColor("MaterialDesign.Brush.Primary");
+                    var presetSecondary = ResolveAnyColor("MaterialDesign.Brush.Secondary");
+                    var presetSkinColor = ResolveAnyColor("Skin.PrimaryColor");
+
+                    var custom = System.Windows.Media.Color.FromRgb(0xE9, 0x1E, 0x63);
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory("#E91E63");
+                    App.LoadSkin("Dark", App.IsDarkTheme);
+                    var mid = ResolveAnyColor("MaterialDesign.Brush.Primary");
+                    var light = ResolveAnyColor("MaterialDesign.Brush.Primary.Light");
+                    var dark = ResolveAnyColor("MaterialDesign.Brush.Primary.Dark");
+                    var sec = ResolveAnyColor("MaterialDesign.Brush.Secondary");
+                    var skinColor = ResolveAnyColor("Skin.PrimaryColor");
+                    var chrome = EasyMovie.Client.Themes.SkinPalette.Primary;
+                    Report($"自定义 #E91E63 -> Mid={mid} Light={light} Dark={dark} Secondary={sec}");
+                    if (mid != custom) Failures.Add($"自定义主色未写入 Mid（{mid} != {custom}）");
+                    if (light is null || light == custom || dark is null || dark == custom)
+                        Failures.Add("自定义主色未派生出 Light/Dark 三阶色阶");
+                    if (sec != presetSecondary) Failures.Add("自定义主色污染了皮肤次色");
+                    if (skinColor != custom || chrome != custom)
+                        Failures.Add("Skin.PrimaryColor / SkinPalette 未跟随自定义主色（外壳会留旧色）");
+
+                    // 非法值：NormalizeHex 应拒绝，LoadSkin 应安全保留预设色
+                    var bad = EasyMovie.Core.AppSettings.NormalizeHex("#12ZZ45");
+                    if (bad != null) Failures.Add($"非法 HEX 未被拒绝：{bad}");
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory("#12ZZ45");
+                    App.LoadSkin("Dark", App.IsDarkTheme);
+                    if (ResolveAnyColor("MaterialDesign.Brush.Primary") != presetPrimary)
+                        Failures.Add("非法 HEX 把主色写坏了，应安全回退到预设");
+
+                    // 还原：清空自定义色后必须回到皮肤预设主色
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory(null);
+                    App.LoadSkin("Dark", App.IsDarkTheme);
+                    if (ResolveAnyColor("MaterialDesign.Brush.Primary") != presetPrimary || ResolveAnyColor("Skin.PrimaryColor") != presetSkinColor)
+                        Failures.Add("清空自定义主色后未回到皮肤预设");
+                }
+                finally
+                {
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory(originalCustom);
+                    App.LoadSkin(originalSkin, App.IsDarkTheme);
+                }
+            });
+
             // ── 自定义强调色可行性 POC（2026-11-27）──
             // 且不破坏 BundledTheme.BaseTheme（System 深浅色跟随靠它）。这是升级方案的 go/no-go 闸门。
             Step("主题 API POC：自定义色热切 + BundledTheme 共存", () =>

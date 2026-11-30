@@ -31,6 +31,34 @@ public static class AppSettings
     /// <summary>只改内存里的主题、不落盘。诊断开关（--ui-shot）临时切主题用，避免污染用户的 settings.json。</summary>
     public static void SetThemeInMemory(AppThemeMode mode) => _current.Theme = mode;
 
+    /// <summary>自定义主色（#RRGGBB）。null / 空串表示使用当前皮肤预设主色。</summary>
+    public static string? CustomPrimaryHex
+    {
+        get => _current.CustomPrimaryHex;
+        set
+        {
+            var normalized = NormalizeHex(value);
+            if (normalized == _current.CustomPrimaryHex) return;
+            _current.CustomPrimaryHex = normalized;
+            Save();
+        }
+    }
+
+    /// <summary>只改内存里的自定义主色，不落盘（诊断开关用）。</summary>
+    public static void SetCustomPrimaryInMemory(string? hex) => _current.CustomPrimaryHex = NormalizeHex(hex);
+
+    /// <summary>把输入规整为 #RRGGBB；非法输入返回 null。拒绝命名色/3 位缩写，避免半截 HEX 被当合法色。</summary>
+    public static string? NormalizeHex(string? hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return null;
+        var s = hex.Trim();
+        if (!s.StartsWith('#')) s = "#" + s;
+        if (s.Length != 7) return null;
+        for (var i = 1; i < s.Length; i++)
+            if (!Uri.IsHexDigit(s[i])) return null;
+        return s.ToUpperInvariant();
+    }
+
     /// <summary>当前是否为深色主题（考虑系统主题）</summary>
     public static bool IsDarkTheme => _current.Theme switch
     {
@@ -314,6 +342,7 @@ public static class AppSettings
     {
         public AppThemeMode Theme { get; set; } = AppThemeMode.System;
         public string SkinName { get; set; } = "";
+        public string? CustomPrimaryHex { get; set; }
         public string? TmdbApiKey { get; set; }
         public string? HttpProxy { get; set; }
         public string? DoubanCookie { get; set; }

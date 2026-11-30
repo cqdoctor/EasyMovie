@@ -44,6 +44,7 @@ public partial class SettingsView : UserControl
         UpdateSkinStyles();
         UpdateThemeStyles();
         UpdateLanguageStyles();
+        UpdateCustomPrimaryUi();
         InitBackupSettings();
         InitAISettings();
         InitFolderMonitor();
@@ -59,7 +60,63 @@ public partial class SettingsView : UserControl
             AppSettings.SkinName = skinName;
             App.LoadSkin(skinName);
             UpdateSkinStyles();
+            UpdateCustomPrimaryUi();
         }
+    }
+
+    /// <summary>自定义主色输入：实时预览合法 HEX，点「应用」才写入设置并重刷全局。</summary>
+    private void CustomPrimaryBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var hex = AppSettings.NormalizeHex(CustomPrimaryBox.Text);
+        if (hex != null)
+        {
+            try
+            {
+                CustomPrimaryPreview.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            }
+            catch { /* NormalizeHex 已校验，理论上到不了这里 */ }
+        }
+        else
+        {
+            // 输入不合法时预览皮肤当前主色，避免给出错误暗示
+            CustomPrimaryPreview.Background = SkinPalette.PrimaryBrush;
+        }
+    }
+
+    private void CustomPrimaryApply_Click(object sender, RoutedEventArgs e)
+    {
+        var raw = CustomPrimaryBox.Text?.Trim() ?? "";
+        var hex = AppSettings.NormalizeHex(raw);
+        if (raw.Length > 0 && hex == null)
+        {
+            AppMessageBox.ShowWarning(LanguageManager.GetString("Settings_CustomPrimaryInvalid"), LanguageManager.GetString("Nav_Settings"));
+            return;
+        }
+
+        AppSettings.CustomPrimaryHex = hex;   // null 表示还原预设
+        App.LoadSkin(AppSettings.SkinName);
+        UpdateCustomPrimaryUi();
+        if (hex != null)
+            AppMessageBox.ShowInfo(LanguageManager.GetString("Settings_CustomPrimaryApplied"), LanguageManager.GetString("Nav_Settings"));
+    }
+
+    private void CustomPrimaryReset_Click(object sender, RoutedEventArgs e)
+    {
+        CustomPrimaryBox.Text = "";
+        AppSettings.CustomPrimaryHex = null;
+        App.LoadSkin(AppSettings.SkinName);
+        UpdateCustomPrimaryUi();
+    }
+
+    private void UpdateCustomPrimaryUi()
+    {
+        var saved = AppSettings.CustomPrimaryHex;
+        if (CustomPrimaryBox.Text != saved) CustomPrimaryBox.Text = saved ?? "";
+        CustomPrimaryPreview.Background = saved != null
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(saved))
+            : SkinPalette.PrimaryBrush;
+        CustomPrimaryApplyBtn.Content = LanguageManager.GetString("Settings_CustomPrimaryApply");
+        CustomPrimaryResetBtn.Content = LanguageManager.GetString("Settings_CustomPrimaryReset");
     }
 
     /// <summary>皮肤选中态由数据模型驱动，新增皮肤只需在 SkinCatalog.All 加一行。</summary>
@@ -109,6 +166,7 @@ public partial class SettingsView : UserControl
         ZhLangBtn.Opacity = lang == "zh-CN" ? 1.0 : 0.5;
         EnLangBtn.Opacity = lang == "en-US" ? 1.0 : 0.5;
         UpdateThemeStyles();
+        UpdateCustomPrimaryUi();
     }
 
     private void SaveNetwork_Click(object sender, RoutedEventArgs e)

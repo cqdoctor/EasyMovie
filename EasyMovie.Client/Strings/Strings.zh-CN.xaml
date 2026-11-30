@@ -585,6 +585,12 @@
     <sys:String x:Key="Settings_SkinForest">森林</sys:String>
     <sys:String x:Key="Settings_SkinSunset">日落</sys:String>
     <sys:String x:Key="Settings_SkinLight">亮白</sys:String>
+    <sys:String x:Key="Settings_CustomPrimary">自定义主色</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryHint">输入 #RRGGBB，留空则使用皮肤预设</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryApply">应用主色</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryReset">还原预设</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryInvalid">HEX 格式不对，请输入 #RRGGBB（例如 #E91E63）</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryApplied">主色已应用，全局配色已更新</sys:String>
     <sys:String x:Key="Settings_LangZhSub">简体中文</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key（可选，免费申请）</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">如何获取 TMDB API Key</sys:String>

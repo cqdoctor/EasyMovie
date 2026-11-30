@@ -402,34 +402,14 @@ public partial class App : Application
 
     private static void ApplyTheme(bool dark)
     {
-        // 1. 皮肤：标题栏刷子按明暗派生 + MDIX 主次色（BundledTheme.PrimaryColor 赋值这条是生效的）
+        // 皮肤（标题栏 + 明暗 + 主次色）统一由 LoadSkin 一次写完。
+        // 历史坑：明暗曾经走 `bundledTheme.BaseTheme = ...`，那是空操作（字典加载期一次性生成），
+        // 而主色又走 `bundledTheme.PrimaryColor = enum`。两条路并存时，谁最后写谁赢，
+        // 自定义 HEX 会被枚举路径覆盖。现在只留 PaletteHelper 一条路径。
         LoadSkin(AppSettings.SkinName, dark);
-
-        // 2. 明暗基底：必须走 PaletteHelper 回写整份主题。
-        //    坑（2026-11-27 实测定位）：BundledTheme 是 ResourceDictionary，它的字典在加载期一次性生成，
-        //    之后赋 BaseTheme 只改 CLR 属性值、**不重新生成字典**——Paper/Body 等刷子纹丝不动，
-        //    表现就是"点了深色按钮，界面一点没变"。旧实现正是这么写的，所以深色主题从来没真正生效过。
-        ApplyBasePalette(dark);
     }
 
     private static PaletteHelper? _palette;
-
-    /// <summary>把明暗基底写入 MDIX 运行时字典；主次色沿用当前值（GetTheme→SetTheme 回写，实测不会丢主色）。</summary>
-    private static void ApplyBasePalette(bool dark)
-    {
-        try
-        {
-            _palette ??= new PaletteHelper();
-            var theme = _palette.GetTheme();
-            theme.SetBaseTheme(dark ? BaseTheme.Dark : BaseTheme.Light);
-            _palette.SetTheme(theme);
-        }
-        catch (Exception ex)
-        {
-            // 主题写不进只会退化成"配色不变"，不该拖垮启动；留痕便于查
-            Log.Warning(ex, "写入 MDIX 明暗基底失败: {Dark}", dark);
-        }
-    }
 
     /// <summary>读取 Windows 系统“应用”深浅色（注册表 AppsUseLightTheme，0=深色 1=浅色）。非 Windows 或读取失败回退夜间时间判定。</summary>
     private static bool DetectSystemDark()
@@ -488,28 +468,53 @@ public partial class App : Application
             var isDark = dark ?? IsDarkTheme;
             var (bg, fg) = skin.TitleBarColors(isDark);
 
-            Current.Resources["Skin.TitleBarBrush"] = new System.Windows.Media.SolidColorBrush(bg);
-            Current.Resources["Skin.TitleBarTextBrush"] = new System.Windows.Media.SolidColorBrush(fg);
+            Current.Resources["Skin.TitleBarBrush"] = new SolidColorBrush(bg);
+            Current.Resources["Skin.TitleBarTextBrush"] = new SolidColorBrush(fg);
 
-            // 切换 MaterialDesign 主色调（POC 已验证：BundledTheme 属性热切不破坏 BaseTheme 跟随）
-            if (Current.Resources.MergedDictionaries.Count > 0 &&
-                Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)
-            {
-                theme.PrimaryColor = skin.Primary;
-                theme.SecondaryColor = skin.Secondary;
-            }
+            // 主色：自定义 HEX 优先，否则用皮肤预设枚举色。
+            // 只走 PaletteHelper 一条路，避免与 BundledTheme.PrimaryColor 赋值互相覆盖。
+            var (primary, secondary) = ResolveSkinColors(skin);
+            _palette ??= new PaletteHelper();
+            var theme = _palette.GetTheme();
+            theme.SetBaseTheme(isDark ? BaseTheme.Dark : BaseTheme.Light);
+            theme.SetPrimaryColor(primary);
+            theme.SetSecondaryColor(secondary);
+            _palette.SetTheme(theme);
 
             // 发布主/次色（Color 版）：LinearGradientBrush.GradientStop.Color 和 DropShadowEffect.Color
             // 只吃 Color，套不进 Brush 资源，MDIX 也没有 MaterialDesign.Brush.Primary.Color 这个键（实测缺失），
             // 所以由皮肤自己发一份，界面上的渐变与阴影才能跟着换肤走。
             PublishSkinColors();
 
-            Log.Information("皮肤切换: {Skin} ({Base})", skin.Name, isDark ? "Dark" : "Light");
+            Log.Information("皮肤切换: {Skin} ({Base}, 主色 {Primary})", skin.Name, isDark ? "Dark" : "Light", primary);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "皮肤加载失败: {Skin}", skinName);
         }
+    }
+
+    /// <summary>解析主/次色：自定义 HEX 只覆盖主色，次色仍随皮肤预设（避免整体撞色）。</summary>
+    private static (Color Primary, Color Secondary) ResolveSkinColors(Themes.SkinDescriptor skin)
+    {
+        // 皮肤预设色从 MDIX 调色板枚举查表得到。PrimaryColor / MaterialDesignColor 两个枚举数值一致（实测确认）。
+        var primary = SwatchHelper.Lookup[(MaterialDesignColor)skin.Primary];
+        var secondary = SwatchHelper.Lookup[(MaterialDesignColor)skin.Secondary];
+
+        var custom = AppSettings.NormalizeHex(AppSettings.CustomPrimaryHex);
+        if (custom != null)
+        {
+            try
+            {
+                primary = (Color)ColorConverter.ConvertFromString(custom);
+            }
+            catch (Exception ex)
+            {
+                // 非法 HEX 不应让界面崩或退回全黑——记录后保留预设色
+                Log.Warning(ex, "自定义主色解析失败，回退皮肤预设: {Hex}", custom);
+            }
+        }
+        return (primary, secondary);
     }
 
     /// <summary>把当前 MDIX 主/次色以 Color 形式写进资源，供渐变停点与阴影使用。</summary>

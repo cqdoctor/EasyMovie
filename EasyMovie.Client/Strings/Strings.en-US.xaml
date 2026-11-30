@@ -572,6 +572,12 @@
     <sys:String x:Key="Settings_SkinForest">Forest</sys:String>
     <sys:String x:Key="Settings_SkinSunset">Sunset</sys:String>
     <sys:String x:Key="Settings_SkinLight">Light</sys:String>
+    <sys:String x:Key="Settings_CustomPrimary">Custom accent</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryHint">Enter #RRGGBB; leave blank to use the skin preset</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryApply">Apply accent</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryReset">Reset to preset</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryInvalid">Invalid HEX. Use #RRGGBB (for example #E91E63).</sys:String>
+    <sys:String x:Key="Settings_CustomPrimaryApplied">Accent applied; the whole UI has been repainted.</sys:String>
     <sys:String x:Key="Settings_LangZhSub">Simplified Chinese</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key (optional, free)</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">How to get a TMDB API Key</sys:String>
