@@ -578,6 +578,8 @@
     <sys:String x:Key="Settings_CustomPrimaryReset">Reset to preset</sys:String>
     <sys:String x:Key="Settings_CustomPrimaryInvalid">Invalid HEX. Use #RRGGBB (for example #E91E63).</sys:String>
     <sys:String x:Key="Settings_CustomPrimaryApplied">Accent applied; the whole UI has been repainted.</sys:String>
+    <sys:String x:Key="Settings_PosterAccent">Poster accent</sys:String>
+    <sys:String x:Key="Settings_PosterAccentHint">Temporarily use the movie poster's colour while viewing; restore afterwards.</sys:String>
     <sys:String x:Key="Settings_LangZhSub">Simplified Chinese</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key (optional, free)</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">How to get a TMDB API Key</sys:String>

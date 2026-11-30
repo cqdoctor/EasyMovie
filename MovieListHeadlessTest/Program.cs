@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -129,6 +133,79 @@ internal static class Program
                 finally
                 {
                     App.LoadSkin(originalSkin, App.IsDarkTheme);
+                }
+            });
+
+            // ── 海报取色守卫（P2）──
+            // 取色最容易翻车的不是"取不到"，而是"取到脏色"：暗海报让白字看不清、
+            // 杂色海报把主色染成灰、上下文色退出后没恢复把用户主题永久改掉。
+            Step("海报取色与上下文恢复", () =>
+            {
+                var skin = EasyMovie.Core.AppSettings.SkinName;
+                var custom = EasyMovie.Core.AppSettings.CustomPrimaryHex;
+                var enabled = EasyMovie.Core.AppSettings.PosterAccentEnabled;
+                try
+                {
+                    // 1) 归一化：任意输入都必须落在"能当 PrimaryMid 用"的亮度和饱和度区间
+                    foreach (var raw in new[]
+                    {
+                        System.Windows.Media.Color.FromRgb(0x0A, 0x0A, 0x0A),   // 近黑
+                        System.Windows.Media.Color.FromRgb(0xFA, 0xFA, 0xFA),   // 近白
+                        System.Windows.Media.Color.FromRgb(0x3A, 0x3A, 0x3A),   // 灰
+                        System.Windows.Media.Color.FromRgb(0xE9, 0x1E, 0x63),   // 玫红
+                    })
+                    {
+                        var normalized = EasyMovie.Client.Helpers.PosterAccentExtractor.Normalize(raw);
+                        var light = (0.299 * normalized.R + 0.587 * normalized.G + 0.114 * normalized.B) / 255.0;
+                        Report($"归一化 {raw} -> {normalized} (亮度 {light:F2})");
+                        if (light < 0.25 || light > 0.70)
+                            Failures.Add($"归一化后亮度越界：{normalized} 亮度 {light:F2}");
+                    }
+
+                    // 2) 上下文色优先于用户自定义 HEX，且退出后完整恢复
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory("#03A9F4");
+                    EasyMovie.Core.AppSettings.SetPosterAccentEnabledInMemory(true);
+                    App.LoadSkin(skin, App.IsDarkTheme);
+                    var userColor = ResolveAnyColor("MaterialDesign.Brush.Primary");
+
+                    var posterColor = System.Windows.Media.Color.FromRgb(0xE9, 0x1E, 0x63);
+                    App.SetContextAccent(posterColor);
+                    var contextual = ResolveAnyColor("MaterialDesign.Brush.Primary");
+                    var titleBar = ResolveAnyColor("Skin.TitleBarBrush");
+                    Report($"上下文色 {contextual}，标题栏 {titleBar}（用户色 {userColor}）");
+                    if (contextual != posterColor) Failures.Add("海报上下文色未覆盖用户自定义色");
+                    if (titleBar == ResolveAnyColor("Skin.TitleBarBrush") && !App.HasContextAccent)
+                        Failures.Add("上下文色状态未标记");
+
+                    App.ClearContextAccent();
+                    var restored = ResolveAnyColor("MaterialDesign.Brush.Primary");
+                    if (restored != userColor) Failures.Add($"退出观影后未恢复用户主色（{restored} != {userColor}）");
+                    if (App.HasContextAccent) Failures.Add("退出观影后上下文色状态未清空");
+
+                    // 3) 黑白海报：取色返回 null，不应改变主题
+                    var grayBytes = MakePng(64, 64, (x, y) => (byte)(x % 2 == 0 ? 20 : 235));
+                    var gray = EasyMovie.Client.Helpers.PosterAccentExtractor.ForMovie(int.MaxValue - 1, grayBytes);
+                    Report("黑白图案取色 = " + (gray?.ToString() ?? "null（正确：回退用户主题）"));
+                    if (gray != null) Failures.Add("黑白图案不该取到强调色");
+
+                    // 4) 红色海报：R 通道高、G/B 低，必须取到红色系且归一化生效
+                    var redBytes = MakeRgbPng(64, 64, (x, y) => (220, 40, 40));
+                    var red = EasyMovie.Client.Helpers.PosterAccentExtractor.ForMovie(int.MaxValue - 2, redBytes);
+                    Report("红色图案取色 = " + (red?.ToString() ?? "null"));
+                    if (red == null) Failures.Add("纯色海报应能取到强调色");
+                    else
+                    {
+                        var light = (0.299 * red.Value.R + 0.587 * red.Value.G + 0.114 * red.Value.B) / 255.0;
+                        if (light < 0.25 || light > 0.70) Failures.Add($"海报取色亮度越界：{light:F2}");
+                    }
+                }
+                finally
+                {
+                    App.ClearContextAccent();
+                    EasyMovie.Core.AppSettings.SetCustomPrimaryInMemory(custom);
+                    EasyMovie.Core.AppSettings.SetPosterAccentEnabledInMemory(enabled);
+                    EasyMovie.Client.Helpers.PosterAccentExtractor.ClearCache();
+                    App.LoadSkin(skin, App.IsDarkTheme);
                 }
             });
 
@@ -564,6 +641,61 @@ internal static class Program
             while (inner != null) { Console.WriteLine($"     inner: {inner.GetType().Name}: {inner.Message}"); inner = inner.InnerException; }
             Failures.Add(name);
         }
+    }
+
+    /// <summary>造一张指定 RGB 的测试 PNG。</summary>
+    private static byte[] MakeRgbPng(int width, int height, Func<int, int, (byte R, byte G, byte B)> color)
+    {
+        using var stream = new MemoryStream();
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        var bmp = new System.Windows.Media.Imaging.WriteableBitmap(width, height, 96, 96,
+            System.Windows.Media.PixelFormats.Bgra32, null);
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var i = y * stride + x * 4;
+                var c = color(x, y);
+                pixels[i] = c.B;
+                pixels[i + 1] = c.G;
+                pixels[i + 2] = c.R;
+                pixels[i + 3] = 255;
+            }
+        }
+        bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        encoder.Save(stream);
+        return stream.ToArray();
+    }
+
+    /// <summary>造一张灰度测试 PNG：回调给出灰度值。</summary>
+    private static byte[] MakePng(int width, int height, Func<int, int, byte> hue)
+    {
+        using var stream = new MemoryStream();
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        var bmp = new System.Windows.Media.Imaging.WriteableBitmap(width, height, 96, 96,
+            System.Windows.Media.PixelFormats.Bgra32, null);
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var i = y * stride + x * 4;
+                // hue 回调直接给出灰度值；红蓝交替时由外面的公式生成
+                var v = hue(x, y);
+                pixels[i] = v;
+                pixels[i + 1] = v;
+                pixels[i + 2] = v;
+                pixels[i + 3] = 255;
+            }
+        }
+        bmp.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        encoder.Save(stream);
+        return stream.ToArray();
     }
 
     private static double Bright(System.Windows.Media.Color c)

@@ -411,6 +411,30 @@ public partial class App : Application
 
     private static PaletteHelper? _palette;
 
+    /// <summary>当前影片上下文色（只在详情/播放面板打开期间存在，退出即清空）。</summary>
+    private static Color? _contextAccent;
+
+    public static bool HasContextAccent => _contextAccent.HasValue;
+
+    /// <summary>
+    /// 进入影片详情/播放时临时用海报主色驱动主题；传 null 恢复用户主题。
+    /// 取色失败（黑白海报）时不要调用本方法——保留用户主题比换成灰色更好。
+    /// </summary>
+    public static void SetContextAccent(Color? accent)
+    {
+        if (_contextAccent == accent) return;
+        _contextAccent = accent;
+        LoadSkin(AppSettings.SkinName, IsDarkTheme);
+    }
+
+    /// <summary>用户手动换肤/改色时调用：清掉上下文色，避免用户设置被观影状态覆盖。</summary>
+    public static void ClearContextAccent()
+    {
+        if (_contextAccent == null) return;
+        _contextAccent = null;
+        LoadSkin(AppSettings.SkinName, IsDarkTheme);
+    }
+
     /// <summary>读取 Windows 系统“应用”深浅色（注册表 AppsUseLightTheme，0=深色 1=浅色）。非 Windows 或读取失败回退夜间时间判定。</summary>
     private static bool DetectSystemDark()
     {
@@ -466,7 +490,7 @@ public partial class App : Application
         {
             var skin = EasyMovie.Client.Themes.SkinCatalog.Get(skinName);
             var isDark = dark ?? IsDarkTheme;
-            var (bg, fg) = skin.TitleBarColors(isDark);
+            var (bg, fg) = TitleBarColors(skin, isDark);
 
             Current.Resources["Skin.TitleBarBrush"] = new SolidColorBrush(bg);
             Current.Resources["Skin.TitleBarTextBrush"] = new SolidColorBrush(fg);
@@ -494,24 +518,49 @@ public partial class App : Application
         }
     }
 
-    /// <summary>解析主/次色：自定义 HEX 只覆盖主色，次色仍随皮肤预设（避免整体撞色）。</summary>
+    /// <summary>标题栏配色：有海报上下文色时随主色走，否则用皮肤派生色（复用同一套亮度判据）。</summary>
+    private static (Color Background, Color Foreground) TitleBarColors(Themes.SkinDescriptor skin, bool dark)
+    {
+        if (_contextAccent is not { } accent) return skin.TitleBarColors(dark);
+
+        var bg = accent;
+        if (dark)
+        {
+            // 深色主题下压暗，避免亮色标题栏和深色内容割裂
+            bg = Color.FromRgb((byte)(bg.R * 0.32), (byte)(bg.G * 0.32), (byte)(bg.B * 0.32));
+        }
+        var bright = (0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B) / 255.0;
+        var fg = bright > 0.55 ? Color.FromRgb(0x1F, 0x1F, 0x1F) : Colors.White;
+        return (bg, fg);
+    }
+
+    /// <summary>解析主/次色：上下文色 > 自定义 HEX > 皮肤预设；次色始终随皮肤。</summary>
     private static (Color Primary, Color Secondary) ResolveSkinColors(Themes.SkinDescriptor skin)
     {
         // 皮肤预设色从 MDIX 调色板枚举查表得到。PrimaryColor / MaterialDesignColor 两个枚举数值一致（实测确认）。
         var primary = SwatchHelper.Lookup[(MaterialDesignColor)skin.Primary];
         var secondary = SwatchHelper.Lookup[(MaterialDesignColor)skin.Secondary];
 
-        var custom = AppSettings.NormalizeHex(AppSettings.CustomPrimaryHex);
-        if (custom != null)
+        // 优先级：海报上下文色 > 用户自定义 HEX > 皮肤预设。
+        // 上下文色是临时的（退出详情/播放即恢复），所以不写进 AppSettings。
+        if (_contextAccent is { } contextual)
         {
-            try
+            primary = contextual;
+        }
+        else
+        {
+            var custom = AppSettings.NormalizeHex(AppSettings.CustomPrimaryHex);
+            if (custom != null)
             {
-                primary = (Color)ColorConverter.ConvertFromString(custom);
-            }
-            catch (Exception ex)
-            {
-                // 非法 HEX 不应让界面崩或退回全黑——记录后保留预设色
-                Log.Warning(ex, "自定义主色解析失败，回退皮肤预设: {Hex}", custom);
+                try
+                {
+                    primary = (Color)ColorConverter.ConvertFromString(custom);
+                }
+                catch (Exception ex)
+                {
+                    // 非法 HEX 不应让界面崩或退回全黑——记录后保留预设色
+                    Log.Warning(ex, "自定义主色解析失败，回退皮肤预设: {Hex}", custom);
+                }
             }
         }
         return (primary, secondary);

@@ -81,6 +81,16 @@
                                 <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></Button.ContentTemplate>
                             </Button>
                         </StackPanel>
+
+                        <CheckBox x:Name="PosterAccentChk" Margin="0,10,0,0"
+                                  Click="PosterAccent_Click"
+                                  Foreground="{DynamicResource MaterialDesignBody}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Settings_PosterAccent}" FontSize="13" />
+                                <TextBlock Text="{DynamicResource Settings_PosterAccentHint}" FontSize="11"
+                                           Foreground="{DynamicResource MaterialDesignHintForeground}" />
+                            </StackPanel>
+                        </CheckBox>
                     </StackPanel>
                 </Border>
 

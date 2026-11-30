@@ -274,6 +274,7 @@ public partial class MainWindow : Window
         App.LogStartup("ContentRendered 触发(关闭闪屏)");
         App.CloseSplash();
         RunUiShotIfRequested();
+        RunDetailShotIfRequested();
         // 自动备份（同步拷贝整个数据库，可能数十 MB）延后 15 秒执行：彻底错开启动期
         // Dashboard 预载查询与首页渲染，避免争抢 SQLite 文件锁 / 磁盘 IO。
         _ = Task.Run(async () =>
@@ -352,6 +353,52 @@ public partial class MainWindow : Window
             EasyMovie.Core.AppSettings.SetThemeInMemory(restoreTheme);
             Application.Current.Shutdown();
         }
+    }
+
+    /// <summary>诊断开关 --detail-shot[=dir]：打开一部有海报的影片详情，截出入场取色 + 模糊铺底效果。</summary>
+    private void RunDetailShotIfRequested()
+    {
+        var arg = Environment.GetCommandLineArgs()
+            .FirstOrDefault(a => a.StartsWith("--detail-shot", StringComparison.OrdinalIgnoreCase));
+        if (arg == null) return;
+        var dir = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : AppContext.BaseDirectory;
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var timer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(1200),
+            };
+            timer.Tick += async (_, _) =>
+            {
+                timer.Stop();
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    // 找一部有磁盘海报缓存的影片，确保取色链路真的跑起来
+                    using var ctx = DbHelper.CreateContext();
+                    var movie = ctx.Movies.AsNoTracking().ToList()
+                        .FirstOrDefault(m => EasyMovie.Client.Helpers.PosterCache.Exists(m.Id));
+                    if (movie == null) { Log.Warning("[detail-shot] 没有带海报的影片"); return; }
+
+                    NavigateTo("Movies");
+                    await ShowMovieDetail(movie, syncListSelection: false);
+                    Pump(600);
+                    UpdateLayout();
+
+                    var bmp = new RenderTargetBitmap((int)Math.Max(ActualWidth, 1), (int)Math.Max(ActualHeight, 1),
+                        96, 96, PixelFormats.Pbgra32);
+                    bmp.Render(this);
+                    var path = Path.Combine(dir, "detail-poster-accent.png");
+                    using var stream = File.Create(path);
+                    new PngBitmapEncoder { Frames = { BitmapFrame.Create(bmp) } }.Save(stream);
+                    App.LogStartup($"[detail-shot] {movie.Title} -> {path}");
+                }
+                catch (Exception ex) { Log.Error(ex, "detail-shot 失败"); }
+                finally { Application.Current.Shutdown(); }
+            };
+            timer.Start();
+        }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
     /// <summary>在 UI 线程上开一个嵌套消息泵等待若干毫秒：Thread.Sleep 会卡住渲染，截出来的图是半成品。</summary>
@@ -709,6 +756,7 @@ public partial class MainWindow : Window
             _detailToken++;                    // 作废在途请求，避免它稍后把面板内容又写回来
             _lastSelectedMovie = null;
             MovieDetailPanel.Visibility = Visibility.Collapsed;
+            RestoreThemeFromPosterIfNeeded();
             return;
         }
 
@@ -796,6 +844,9 @@ public partial class MainWindow : Window
             catch (Exception ex) { Log.Error(ex, "MainWindow 操作异常"); }
         }
 
+        ApplyPosterTheme(movie, DetailPoster.Source as ImageSource);
+        if (token != _detailToken) return;
+
         await LoadWatchLogsAsync(movie.Id, token);
         if (token != _detailToken) return;
 
@@ -807,6 +858,43 @@ public partial class MainWindow : Window
         {
             GetCurrentMovieView()?.SelectMovieById(movie.Id);
         }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// 用当前影片海报临时驱动主题 + 模糊铺底。取色失败/用户关掉开关时一律保留用户主题，
+    /// 这是功能的实现约束：任何海报都不该把界面变成看不清的样子。
+    /// </summary>
+    private void ApplyPosterTheme(Movie movie, ImageSource? posterSource)
+    {
+        var enabled = AppSettings.PosterAccentEnabled;
+        Color? accent = null;
+        if (enabled)
+        {
+            var bytes = EasyMovie.Client.Helpers.PosterCache.LoadBytes(movie.Id) ?? movie.PosterData;
+            accent = EasyMovie.Client.Helpers.PosterAccentExtractor.ForMovie(movie.Id, bytes);
+        }
+
+        App.SetContextAccent(accent);
+        DetailBackdrop.Source = enabled && accent.HasValue ? posterSource : null;
+        AnimateBackdrop(enabled && accent.HasValue ? 1.0 : 0.0);
+    }
+
+    /// <summary>关闭详情/播放器时恢复用户主题；播放器若仍开着则保留它的上下文色。</summary>
+    private void RestoreThemeFromPosterIfNeeded()
+    {
+        if (PlayerHost.Visibility == Visibility.Visible) return;
+        App.ClearContextAccent();
+        DetailBackdrop.Source = null;
+        AnimateBackdrop(0.0);
+    }
+
+    private void AnimateBackdrop(double target)
+    {
+        var animation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(280))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        DetailBackdropLayer.BeginAnimation(OpacityProperty, animation);
     }
 
     public void ShowMoviePlayer(Movie movie)
@@ -821,12 +909,20 @@ public partial class MainWindow : Window
         PlayerHost.UpdateLayout();
         PlayerHost.LoadMovie(movie);
         PlayerHost.Focus();
+
+        if (AppSettings.PosterAccentEnabled)
+        {
+            var bytes = EasyMovie.Client.Helpers.PosterCache.LoadBytes(movie.Id) ?? movie.PosterData;
+            var accent = EasyMovie.Client.Helpers.PosterAccentExtractor.ForMovie(movie.Id, bytes);
+            App.SetContextAccent(accent);
+        }
     }
 
     private void PlayerHost_Closed(object? sender, EventArgs e)
     {
         PlayerHost.Visibility = Visibility.Collapsed;
         StatusBar.Visibility = Visibility.Visible;
+        RestoreThemeFromPosterIfNeeded();
         // 刷新电影列表以更新观影状态/进度
         _ = Dispatcher.BeginInvoke(new Action(async () =>
         {

@@ -47,6 +47,20 @@ public static class AppSettings
     /// <summary>只改内存里的自定义主色，不落盘（诊断开关用）。</summary>
     public static void SetCustomPrimaryInMemory(string? hex) => _current.CustomPrimaryHex = NormalizeHex(hex);
 
+    /// <summary>进入影片详情/播放时，是否用该片海报主色临时驱动界面主题。</summary>
+    public static bool PosterAccentEnabled
+    {
+        get => _current.PosterAccentEnabled;
+        set
+        {
+            if (_current.PosterAccentEnabled == value) return;
+            _current.PosterAccentEnabled = value;
+            Save();
+        }
+    }
+
+    public static void SetPosterAccentEnabledInMemory(bool enabled) => _current.PosterAccentEnabled = enabled;
+
     /// <summary>把输入规整为 #RRGGBB；非法输入返回 null。拒绝命名色/3 位缩写，避免半截 HEX 被当合法色。</summary>
     public static string? NormalizeHex(string? hex)
     {
@@ -343,6 +357,7 @@ public static class AppSettings
         public AppThemeMode Theme { get; set; } = AppThemeMode.System;
         public string SkinName { get; set; } = "";
         public string? CustomPrimaryHex { get; set; }
+        public bool PosterAccentEnabled { get; set; } = true;
         public string? TmdbApiKey { get; set; }
         public string? HttpProxy { get; set; }
         public string? DoubanCookie { get; set; }

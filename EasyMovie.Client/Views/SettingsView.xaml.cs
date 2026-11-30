@@ -58,6 +58,7 @@ public partial class SettingsView : UserControl
         if (sender is Button btn && btn.Tag is string skinName)
         {
             AppSettings.SkinName = skinName;
+            App.ClearContextAccent();   // 用户主动换肤优先于临时海报色
             App.LoadSkin(skinName);
             UpdateSkinStyles();
             UpdateCustomPrimaryUi();
@@ -94,6 +95,7 @@ public partial class SettingsView : UserControl
         }
 
         AppSettings.CustomPrimaryHex = hex;   // null 表示还原预设
+        App.ClearContextAccent();
         App.LoadSkin(AppSettings.SkinName);
         UpdateCustomPrimaryUi();
         if (hex != null)
@@ -104,12 +106,20 @@ public partial class SettingsView : UserControl
     {
         CustomPrimaryBox.Text = "";
         AppSettings.CustomPrimaryHex = null;
+        App.ClearContextAccent();
         App.LoadSkin(AppSettings.SkinName);
         UpdateCustomPrimaryUi();
     }
 
+    private void PosterAccent_Click(object sender, RoutedEventArgs e)
+    {
+        AppSettings.PosterAccentEnabled = PosterAccentChk.IsChecked == true;
+        if (!AppSettings.PosterAccentEnabled) App.ClearContextAccent();
+    }
+
     private void UpdateCustomPrimaryUi()
     {
+        PosterAccentChk.IsChecked = AppSettings.PosterAccentEnabled;
         var saved = AppSettings.CustomPrimaryHex;
         if (CustomPrimaryBox.Text != saved) CustomPrimaryBox.Text = saved ?? "";
         CustomPrimaryPreview.Background = saved != null
@@ -131,6 +141,7 @@ public partial class SettingsView : UserControl
     {
         if (sender is not Button btn || btn.Tag is not string tag) return;
         if (!Enum.TryParse<AppThemeMode>(tag, out var mode)) return;
+        App.ClearContextAccent();
         App.SetTheme(mode);
         UpdateThemeStyles();
         UpdateSkinStyles();

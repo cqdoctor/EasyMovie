@@ -591,6 +591,8 @@
     <sys:String x:Key="Settings_CustomPrimaryReset">还原预设</sys:String>
     <sys:String x:Key="Settings_CustomPrimaryInvalid">HEX 格式不对，请输入 #RRGGBB（例如 #E91E63）</sys:String>
     <sys:String x:Key="Settings_CustomPrimaryApplied">主色已应用，全局配色已更新</sys:String>
+    <sys:String x:Key="Settings_PosterAccent">海报取色联动</sys:String>
+    <sys:String x:Key="Settings_PosterAccentHint">打开影片时，临时用海报主色装扮界面，关闭后恢复</sys:String>
     <sys:String x:Key="Settings_LangZhSub">简体中文</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key（可选，免费申请）</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">如何获取 TMDB API Key</sys:String>

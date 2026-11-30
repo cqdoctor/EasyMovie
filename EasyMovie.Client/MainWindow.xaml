@@ -252,8 +252,21 @@
                 <!-- 电影详情面板 -->
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
                     <Border x:Name="MovieDetailPanel" Visibility="Collapsed" Margin="8,0,8,0"
-                            Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="12">
-                        <StackPanel>
+                            Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="12"
+                            ClipToBounds="True">
+                        <Grid>
+                            <!-- 模糊海报铺底：只在海报取色成功时淡入，上面盖一层主题色遮罩保证文字可读 -->
+                            <Border x:Name="DetailBackdropLayer" Grid.Row="0" Opacity="0" IsHitTestVisible="False"
+                                    Margin="-12" CornerRadius="8">
+                                <Grid>
+                                    <Image x:Name="DetailBackdrop" Stretch="UniformToFill"
+                                           RenderOptions.BitmapScalingMode="LowQuality">
+                                        <Image.Effect><BlurEffect Radius="18" /></Image.Effect>
+                                    </Image>
+                                    <Border Background="{DynamicResource MaterialDesignCardBackground}" Opacity="0.72" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Row="0">
                             <!-- 海报 -->
                             <Border Background="{DynamicResource MaterialDesignDivider}" CornerRadius="8" Margin="0,0,0,8"
                                     ClipToBounds="True" HorizontalAlignment="Center">
@@ -288,7 +301,8 @@
                                         HorizontalAlignment="Right" VerticalAlignment="Center" Click="AddWatchLog_Click" />
                             </Grid>
                             <StackPanel x:Name="WatchLogList" Margin="0,4,0,0" />
-                        </StackPanel>
+                            </StackPanel>
+                        </Grid>
                     </Border>
                 </ScrollViewer>
 
