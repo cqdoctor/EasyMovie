@@ -123,6 +123,8 @@ Download `EasyMovie-win-x64.zip` from [Releases](https://github.com/cqdoctor/Eas
 - Light / dark / follow-system theme with live switching; five colour skins defined in one catalog (`Themes/SkinCatalog.cs`) — adding a skin needs no view changes
 - UI chrome (section markers, bars, legends, card gradients) references the theme's primary/secondary brushes rather than fixed hex, so a skin switch repaints the whole app; chart series and tag palettes stay hardcoded on purpose, and `acceptance/theme-audit.js` fails if brand colours creep back into chrome
 - The title-bar colours are derived from the active skin **and** the current light/dark mode, with automatic black/white text contrast
+- Custom `#RRGGBB` primary accent (live preview, apply/reset); a poster-accent toggle temporarily repaints the UI from the movie being viewed and restores it afterwards
+- Export / import the whole look as a shareable theme JSON — appearance only (skin, mode, accent, poster toggle); API keys, cookies and proxy settings are never included, and invalid files are rejected wholesale
 - **Bilingual UI (zh-CN / en-US)** — switching applies live, no restart
 - Collapsible navigation groups, Material Design dialogs instead of system message boxes
 - Failures are summarized in a localized message that points at `logs/crash.log` for the details
