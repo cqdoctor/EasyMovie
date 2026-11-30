@@ -45,6 +45,7 @@ public partial class SettingsView : UserControl
         UpdateThemeStyles();
         UpdateLanguageStyles();
         UpdateCustomPrimaryUi();
+        UpdateThemeFileUi();
         InitBackupSettings();
         InitAISettings();
         InitFolderMonitor();
@@ -117,6 +118,78 @@ public partial class SettingsView : UserControl
         if (!AppSettings.PosterAccentEnabled) App.ClearContextAccent();
     }
 
+    // ── 主题 JSON 导入导出（P3）──
+    // 只走 ThemeProfile 的外观字段；API Key / Cookie / 代理不会被写进可分享文件。
+    private string _themeStatusKey = "";
+    private string _themeStatusArg = "";
+
+    private void SetThemeFileStatus(string key, string arg = "")
+    {
+        _themeStatusKey = key;
+        _themeStatusArg = arg;
+        ThemeFileStatus.Text = string.IsNullOrEmpty(key) ? "" : string.Format(LanguageManager.GetString(key), arg);
+    }
+
+    private void UpdateThemeFileUi()
+    {
+        ExportThemeBtn.Content = LanguageManager.GetString("Settings_ThemeExport");
+        ImportThemeBtn.Content = LanguageManager.GetString("Settings_ThemeImport");
+        if (!string.IsNullOrEmpty(_themeStatusKey))
+            ThemeFileStatus.Text = string.Format(LanguageManager.GetString(_themeStatusKey), _themeStatusArg);
+    }
+
+    private void ExportTheme_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var d = new SaveFileDialog
+            {
+                Filter = LanguageManager.GetString("Settings_ThemeFileFilter"),
+                FileName = $"easymovie-theme-{DateTime.Now:yyyyMMdd-HHmm}.json"
+            };
+            if (d.ShowDialog() != true) return;
+            File.WriteAllText(d.FileName, AppSettings.SerializeTheme(AppSettings.ExportTheme()), System.Text.Encoding.UTF8);
+            SetThemeFileStatus("Settings_ThemeExported", Path.GetFileName(d.FileName));
+            Log.Information("主题已导出: {Path}", d.FileName);
+        }
+        catch (Exception ex) { AppMessageBox.ShowError(ex.Message); }
+    }
+
+    private void ImportTheme_Click(object sender, RoutedEventArgs e)
+    {
+        var d = new OpenFileDialog
+        {
+            Filter = LanguageManager.GetString("Settings_ThemeFileFilter"),
+            Title = LanguageManager.GetString("Settings_ThemeImportTitle")
+        };
+        if (d.ShowDialog() != true) return;
+        try
+        {
+            // 校验失败整份拒绝，不改任何当前设置
+            var skins = SkinCatalog.All.Select(s => s.Name).ToList();
+            if (!AppSettings.TryDeserializeTheme(File.ReadAllText(d.FileName), out var profile, out var error, skins))
+            {
+                AppMessageBox.ShowWarning(string.Format(LanguageManager.GetString("Settings_ThemeImportInvalid"), error), LanguageManager.GetString("Nav_Settings"));
+                return;
+            }
+            if (!AppSettings.TryApplyTheme(profile!, skins, out error))
+            {
+                AppMessageBox.ShowWarning(string.Format(LanguageManager.GetString("Settings_ThemeImportInvalid"), error), LanguageManager.GetString("Nav_Settings"));
+                return;
+            }
+
+            App.ClearContextAccent();
+            // persist:false — TryApplyTheme 已经落盘；这里只为重算明暗并重新注册/注销系统主题监听。
+            App.SetTheme(profile!.Theme, persist: false);
+            UpdateSkinStyles();
+            UpdateThemeStyles();
+            UpdateCustomPrimaryUi();
+            SetThemeFileStatus("Settings_ThemeImported", Path.GetFileName(d.FileName));
+            Log.Information("主题已导入: {Path}", d.FileName);
+        }
+        catch (Exception ex) { AppMessageBox.ShowError(ex.Message); }
+    }
+
     private void UpdateCustomPrimaryUi()
     {
         PosterAccentChk.IsChecked = AppSettings.PosterAccentEnabled;
@@ -178,6 +251,7 @@ public partial class SettingsView : UserControl
         EnLangBtn.Opacity = lang == "en-US" ? 1.0 : 0.5;
         UpdateThemeStyles();
         UpdateCustomPrimaryUi();
+        UpdateThemeFileUi();
     }
 
     private void SaveNetwork_Click(object sender, RoutedEventArgs e)

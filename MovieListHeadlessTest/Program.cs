@@ -262,6 +262,75 @@ internal static class Program
                 }
             });
 
+            // ── 主题 JSON 导入导出守卫（P3）──
+            // 三个真会翻车的点：① 可分享文件里混进 API Key/Cookie；② 非法文件把用户外观改一半；
+            // ③ 导出的皮肤名/色值导入后对不上。这里做往返 + 敏感字段隔离 + 整份拒绝验证。
+            Step("主题 JSON 往返与敏感字段隔离", () =>
+            {
+                var original = EasyMovie.Core.AppSettings.ExportTheme();
+                var skins = EasyMovie.Client.Themes.SkinCatalog.All.Select(s => s.Name).ToList();
+                try
+                {
+                    // 1) 导出 -> 序列化 -> 反序列化 -> 应用（只改内存），字段必须一致
+                    var sample = new EasyMovie.Core.ThemeProfile
+                    {
+                        Version = EasyMovie.Core.ThemeProfile.CurrentVersion,
+                        Theme = EasyMovie.Core.AppThemeMode.Dark,
+                        SkinName = "Ocean",
+                        CustomPrimaryHex = "#E91E63",
+                        PosterAccentEnabled = false
+                    };
+                    var json = EasyMovie.Core.AppSettings.SerializeTheme(sample);
+                    Report($"主题 JSON: {json.Replace("\r", "").Replace("\n", " ")}");
+                    foreach (var secret in new[] { "TmdbApiKey", "DoubanCookie", "OmdbApiKey", "HttpProxy", "AiApiKey", "MonitoredFolders" })
+                        if (json.Contains(secret)) Failures.Add($"主题文件混进了敏感字段 {secret}");
+
+                    if (!EasyMovie.Core.AppSettings.TryDeserializeTheme(json, out var parsed, out var err, skins))
+                    {
+                        Failures.Add($"合法主题文件被拒绝：{err}");
+                    }
+                    else
+                    {
+                        if (parsed!.Theme != sample.Theme || parsed.SkinName != sample.SkinName ||
+                            parsed.CustomPrimaryHex != sample.CustomPrimaryHex || parsed.PosterAccentEnabled != sample.PosterAccentEnabled)
+                            Failures.Add("主题 JSON 往返后字段不一致");
+                        if (!EasyMovie.Core.AppSettings.TryApplyTheme(parsed, skins, out err, persist: false))
+                            Failures.Add($"合法主题应用失败：{err}");
+                        else if (EasyMovie.Core.AppSettings.Theme != sample.Theme ||
+                                 EasyMovie.Core.AppSettings.SkinName != sample.SkinName ||
+                                 EasyMovie.Core.AppSettings.CustomPrimaryHex != sample.CustomPrimaryHex ||
+                                 EasyMovie.Core.AppSettings.PosterAccentEnabled != sample.PosterAccentEnabled)
+                            Failures.Add("主题应用后内存设置与文件不一致");
+                    }
+
+                    // 2) 非法文件整份拒绝，且绝不改动当前设置
+                    var before = EasyMovie.Core.AppSettings.ExportTheme();
+                    foreach (var badJson in new[]
+                    {
+                        "not json",
+                        "{\"Version\":999,\"SkinName\":\"Ocean\"}",
+                        "{\"Version\":1,\"Theme\":99,\"SkinName\":\"Ocean\"}",
+                        "{\"Version\":1,\"Theme\":0,\"SkinName\":\"NoSuchSkin\"}",
+                        "{\"Version\":1,\"Theme\":0,\"SkinName\":\"Ocean\",\"CustomPrimaryHex\":\"#12ZZ45\"}"
+                    })
+                    {
+                        if (EasyMovie.Core.AppSettings.TryDeserializeTheme(badJson, out var bad, out _, skins))
+                            Failures.Add($"非法主题文件被接受：{badJson}");
+                        if (bad != null) Failures.Add("非法主题文件返回了非 null profile");
+                    }
+                    var after = EasyMovie.Core.AppSettings.ExportTheme();
+                    if (after.Theme != before.Theme || after.SkinName != before.SkinName ||
+                        after.CustomPrimaryHex != before.CustomPrimaryHex || after.PosterAccentEnabled != before.PosterAccentEnabled)
+                        Failures.Add("非法主题文件改动了当前设置（必须整份拒绝）");
+                    Report("非法 JSON / 版本 / 枚举 / 皮肤名 / HEX 均被拒绝，且现场未变");
+                }
+                finally
+                {
+                    EasyMovie.Core.AppSettings.TryApplyTheme(original, null, out _, persist: false);
+                    App.LoadSkin(EasyMovie.Core.AppSettings.SkinName, App.IsDarkTheme);
+                }
+            });
+
             // ── 自定义强调色可行性 POC（2026-11-27）──
             // 且不破坏 BundledTheme.BaseTheme（System 深浅色跟随靠它）。这是升级方案的 go/no-go 闸门。
             Step("主题 API POC：自定义色热切 + BundledTheme 共存", () =>

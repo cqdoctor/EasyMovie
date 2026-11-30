@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Serilog;
 
@@ -298,6 +299,110 @@ public static class AppSettings
     /// <summary>手动保存设置（用于直接修改集合后）</summary>
     public static void SaveSettings() => Save();
 
+    // ── 主题 JSON 导入导出（P3）──
+    // 只走外观字段：绝不把 API Key / Cookie / 代理写进可分享文件。
+    private static readonly JsonSerializerOptions ThemeJsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    /// <summary>导出当前外观设置的快照。</summary>
+    public static ThemeProfile ExportTheme() => new()
+    {
+        Version = ThemeProfile.CurrentVersion,
+        Theme = _current.Theme,
+        SkinName = _current.SkinName,
+        CustomPrimaryHex = _current.CustomPrimaryHex,
+        PosterAccentEnabled = _current.PosterAccentEnabled
+    };
+
+    public static string SerializeTheme(ThemeProfile profile) => JsonSerializer.Serialize(profile, ThemeJsonOptions);
+
+    /// <summary>
+    /// 反序列化并校验主题文件。返回 false 时 profile 为 null、error 给出可读原因。
+    /// 校验失败必须是整份拒绝，绝不能"应用一半"把用户当前外观改花。
+    /// </summary>
+    public static bool TryDeserializeTheme(string json, out ThemeProfile? profile, out string error, IEnumerable<string>? knownSkins = null)
+    {
+        profile = null;
+        error = "";
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            error = "主题文件为空";
+            return false;
+        }
+        try
+        {
+            profile = JsonSerializer.Deserialize<ThemeProfile>(json, ThemeJsonOptions);
+            if (profile == null)
+            {
+                error = "主题文件内容无效";
+                return false;
+            }
+            if (ValidateThemeProfile(profile, knownSkins, out error)) return true;
+            // 校验失败必须连 out 参数一起清空：调用方万一忽略返回值，也不能拿到未校验的脏对象。
+            profile = null;
+            return false;
+        }
+        catch (JsonException ex)
+        {
+            profile = null;
+            error = "主题文件不是合法 JSON：" + ex.Message;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 校验并应用主题文件。knownSkins 为当前客户端皮肤目录中的名字集合（null 时不校验皮肤名，供纯 Core 测试用）。
+    /// 校验通过才写内存并落盘；非法值一律整份拒绝。
+    /// persist=false 只改内存，供诊断/守卫还原现场用，不碰用户的 settings.json。
+    /// </summary>
+    public static bool TryApplyTheme(ThemeProfile profile, IEnumerable<string>? knownSkins, out string error, bool persist = true)
+    {
+        if (!ValidateThemeProfile(profile, knownSkins, out error)) return false;
+
+        _current.Theme = profile.Theme;
+        _current.SkinName = profile.SkinName.Trim();
+        _current.CustomPrimaryHex = NormalizeHex(profile.CustomPrimaryHex);
+        _current.PosterAccentEnabled = profile.PosterAccentEnabled;
+        if (persist) Save();
+        return true;
+    }
+
+    private static bool ValidateThemeProfile(ThemeProfile profile, IEnumerable<string>? knownSkins, out string error)
+    {
+        error = "";
+        if (profile.Version != ThemeProfile.CurrentVersion)
+        {
+            error = $"不支持的主题版本 {profile.Version}（当前支持 {ThemeProfile.CurrentVersion}）";
+            return false;
+        }
+        if (!Enum.IsDefined(profile.Theme))
+        {
+            error = "主题模式不合法";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(profile.SkinName))
+        {
+            error = "皮肤名为空";
+            return false;
+        }
+        if (knownSkins != null &&
+            !knownSkins.Contains(profile.SkinName.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            error = $"主题引用了不存在的皮肤「{profile.SkinName}」";
+            return false;
+        }
+        if (!string.IsNullOrWhiteSpace(profile.CustomPrimaryHex) &&
+            NormalizeHex(profile.CustomPrimaryHex) == null)
+        {
+            error = $"自定义主色 HEX 不合法：{profile.CustomPrimaryHex}";
+            return false;
+        }
+        return true;
+    }
+
     static AppSettings() => Load();
 
     private static void Load()
@@ -382,6 +487,26 @@ public static class AppSettings
         public List<string> MonitoredFolders { get; set; } = new();
         public HashSet<string> DeletedFilePaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
+}
+
+/// <summary>
+/// 可分享的主题配置。只包含外观字段——API Key、Cookie、代理、路径等敏感/环境相关设置一律不进这个文件。
+/// </summary>
+public sealed class ThemeProfile
+{
+    public const int CurrentVersion = 1;
+
+    /// <summary>格式版本，以后加字段时用来拒绝/迁移旧文件。</summary>
+    public int Version { get; set; } = CurrentVersion;
+
+    public AppThemeMode Theme { get; set; } = AppThemeMode.System;
+
+    public string SkinName { get; set; } = "";
+
+    /// <summary>#RRGGBB；null = 用皮肤预设。</summary>
+    public string? CustomPrimaryHex { get; set; }
+
+    public bool PosterAccentEnabled { get; set; } = true;
 }
 
 /// <summary>主题模式</summary>

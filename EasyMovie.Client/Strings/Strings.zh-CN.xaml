@@ -593,6 +593,14 @@
     <sys:String x:Key="Settings_CustomPrimaryApplied">主色已应用，全局配色已更新</sys:String>
     <sys:String x:Key="Settings_PosterAccent">海报取色联动</sys:String>
     <sys:String x:Key="Settings_PosterAccentHint">打开影片时，临时用海报主色装扮界面，关闭后恢复</sys:String>
+    <sys:String x:Key="Settings_ThemeShare">主题分享</sys:String>
+    <sys:String x:Key="Settings_ThemeExport">导出主题</sys:String>
+    <sys:String x:Key="Settings_ThemeImport">导入主题</sys:String>
+    <sys:String x:Key="Settings_ThemeFileFilter">主题文件 (*.json)|*.json</sys:String>
+    <sys:String x:Key="Settings_ThemeImportTitle">选择主题文件</sys:String>
+    <sys:String x:Key="Settings_ThemeExported">主题已导出：{0}</sys:String>
+    <sys:String x:Key="Settings_ThemeImported">主题已导入：{0}</sys:String>
+    <sys:String x:Key="Settings_ThemeImportInvalid">主题文件无效：{0}</sys:String>
     <sys:String x:Key="Settings_LangZhSub">简体中文</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key（可选，免费申请）</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">如何获取 TMDB API Key</sys:String>

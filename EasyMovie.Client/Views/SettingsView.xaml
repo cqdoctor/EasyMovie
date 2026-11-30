@@ -91,6 +91,24 @@
                                            Foreground="{DynamicResource MaterialDesignHintForeground}" />
                             </StackPanel>
                         </CheckBox>
+
+                        <!-- 主题分享：只含外观字段，不含 API Key / Cookie -->
+                        <Separator Margin="0,12,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource Settings_ThemeShare}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button x:Name="ExportThemeBtn" Click="ExportTheme_Click"
+                                    Style="{StaticResource MaterialDesignOutlinedButton}"
+                                    Height="30" Margin="0,0,8,0" Padding="12,4">
+                                <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></Button.ContentTemplate>
+                            </Button>
+                            <Button x:Name="ImportThemeBtn" Click="ImportTheme_Click"
+                                    Style="{StaticResource MaterialDesignOutlinedButton}"
+                                    Height="30" Padding="12,4">
+                                <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center"/></DataTemplate></Button.ContentTemplate>
+                            </Button>
+                            <TextBlock x:Name="ThemeFileStatus" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap"/>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
