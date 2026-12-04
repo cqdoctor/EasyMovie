@@ -6,6 +6,7 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:conv="clr-namespace:EasyMovie.Client.Converters"
              xmlns:behaviors="clr-namespace:EasyMovie.Client.Behaviors"
+             xmlns:controls="clr-namespace:EasyMovie.Client.Controls"
              mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="900"
              UseLayoutRounding="True">
@@ -56,70 +57,47 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" x:Name="StatCard0" CornerRadius="10" Padding="12,10" Margin="0,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="{DynamicResource Skin.PrimaryColor}" Offset="0"/>
-                            <GradientStop Color="{DynamicResource Skin.PrimaryLightColor}" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_TotalMovies}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="TotalMoviesText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
+                <controls:StatCard Grid.Column="0" x:Name="StatCard0" Margin="0,0,8,0"
+                                   Label="{DynamicResource Dashboard_TotalMovies}">
+                    <controls:StatCard.Value>
+                        <Binding ElementName="TotalMoviesText" Path="Text" />
+                    </controls:StatCard.Value>
+                </controls:StatCard>
 
-                <Border Grid.Column="1" x:Name="StatCard1" CornerRadius="10" Padding="12,10" Margin="8,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#4CAF50" Offset="0"/>
-                            <GradientStop Color="#81C784" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_MonthWatched}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="MonthWatchedText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
+                <controls:StatCard Grid.Column="1" x:Name="StatCard1" Margin="8,0,8,0"
+                                   Label="{DynamicResource Dashboard_MonthWatched}">
+                    <controls:StatCard.Value>
+                        <Binding ElementName="MonthWatchedText" Path="Text" />
+                    </controls:StatCard.Value>
+                </controls:StatCard>
 
-                <Border Grid.Column="2" x:Name="StatCard2" CornerRadius="10" Padding="12,10" Margin="8,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF9800" Offset="0"/>
-                            <GradientStop Color="#FFB74D" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_TotalHours}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="TotalHoursText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
+                <controls:StatCard Grid.Column="2" x:Name="StatCard2" Margin="8,0,8,0"
+                                   Label="{DynamicResource Dashboard_TotalHours}">
+                    <controls:StatCard.Value>
+                        <Binding ElementName="TotalHoursText" Path="Text" />
+                    </controls:StatCard.Value>
+                </controls:StatCard>
 
-                <Border Grid.Column="3" x:Name="StatCard3" CornerRadius="10" Padding="12,10" Margin="8,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#E91E63" Offset="0"/>
-                            <GradientStop Color="#F06292" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_AvgRating}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="AvgRatingText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
+                <controls:StatCard Grid.Column="3" x:Name="StatCard3" Margin="8,0,8,0"
+                                   Label="{DynamicResource Dashboard_AvgRating}">
+                    <controls:StatCard.Value>
+                        <Binding ElementName="AvgRatingText" Path="Text" />
+                    </controls:StatCard.Value>
+                </controls:StatCard>
 
-                <Border Grid.Column="4" x:Name="StatCard4" CornerRadius="10" Padding="12,10" Margin="8,0,0,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#00BCD4" Offset="0"/>
-                            <GradientStop Color="#4DD0E1" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_Favorites}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="FavoritesText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
+                <controls:StatCard Grid.Column="4" x:Name="StatCard4" Margin="8,0,0,0"
+                                   Label="{DynamicResource Dashboard_Favorites}">
+                    <controls:StatCard.Value>
+                        <Binding ElementName="FavoritesText" Path="Text" />
+                    </controls:StatCard.Value>
+                </controls:StatCard>
+
+                <!-- 数值载体：code-behind 仍按 x:Name 写入文本，卡面通过绑定显示 -->
+                <TextBlock x:Name="TotalMoviesText" Text="0" Visibility="Collapsed" />
+                <TextBlock x:Name="MonthWatchedText" Text="0" Visibility="Collapsed" />
+                <TextBlock x:Name="TotalHoursText" Text="0" Visibility="Collapsed" />
+                <TextBlock x:Name="AvgRatingText" Text="0" Visibility="Collapsed" />
+                <TextBlock x:Name="FavoritesText" Text="0" Visibility="Collapsed" />
             </Grid>
 
             <!-- 继续观看 + 最近添加：同一行（左 继续观看 / 右 最近添加） -->

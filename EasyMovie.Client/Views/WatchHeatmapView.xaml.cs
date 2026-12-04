@@ -196,40 +196,22 @@ public partial class WatchHeatmapView : UserControl
     private void BuildStatsCards(int totalMovies, int totalDays, int maxPerDay, int longestStreak)
     {
         StatsPanel.Children.Clear();
-        // 第一张卡跟随皮肤主色（原来是写死的品牌紫），其余三张保留各自的区分色
-        AddStatCard(L("Heatmap_TotalMovies"), string.Format(L("Heatmap_WatchedCount"), totalMovies),
-            EasyMovie.Client.Themes.SkinPalette.Primary, EasyMovie.Client.Themes.SkinPalette.PrimaryLight);
-        AddStatCard(L("Heatmap_WatchedDays"), string.Format(L("Heatmap_DayCount"), totalDays),
-            Color.FromRgb(0x00, 0xBF, 0xA5), Color.FromRgb(0x64, 0xFF, 0xDA));
-        AddStatCard(L("Heatmap_MaxPerDay"), string.Format(L("Heatmap_WatchedCount"), maxPerDay),
-            Color.FromRgb(0xFF, 0x6D, 0x00), Color.FromRgb(0xFF, 0xD1, 0x80));
-        AddStatCard(L("Heatmap_LongestStreak"), string.Format(L("Heatmap_DayCount"), longestStreak),
-            Color.FromRgb(0xD5, 0x00, 0xF9), Color.FromRgb(0xEA, 0x80, 0xFC));
+        // 统一统计卡：中性底 + 主色竖条，换肤/明暗都跟随主题，不再四张四个高饱和渐变
+        AddStatCard(L("Heatmap_TotalMovies"), string.Format(L("Heatmap_WatchedCount"), totalMovies));
+        AddStatCard(L("Heatmap_WatchedDays"), string.Format(L("Heatmap_DayCount"), totalDays));
+        AddStatCard(L("Heatmap_MaxPerDay"), string.Format(L("Heatmap_WatchedCount"), maxPerDay));
+        AddStatCard(L("Heatmap_LongestStreak"), string.Format(L("Heatmap_DayCount"), longestStreak));
     }
 
-    private void AddStatCard(string label, string value, Color color1, Color color2)
+    private void AddStatCard(string label, string value)
     {
-        var border = new Border
+        StatsPanel.Children.Add(new EasyMovie.Client.Controls.StatCard
         {
-            CornerRadius = new CornerRadius(12),
-            Width = 155,
-            Padding = new Thickness(16, 14, 16, 14),
-            Margin = new Thickness(0, 0, 10, 10),
-            Background = new LinearGradientBrush(color1, color2, new Point(0, 0), new Point(1, 1)),
-        };
-        var sp = new StackPanel();
-        sp.Children.Add(new TextBlock
-        {
-            Text = label, FontSize = 11,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFFFFFCC")!)
+            Label = label,
+            Value = value,
+            Width = 160,
+            Margin = new Thickness(0, 0, 10, 10)
         });
-        sp.Children.Add(new TextBlock
-        {
-            Text = value, FontSize = 18, FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White
-        });
-        border.Child = sp;
-        StatsPanel.Children.Add(border);
     }
 
     private void BuildHeatmapCells(DateTime start, DateTime end,

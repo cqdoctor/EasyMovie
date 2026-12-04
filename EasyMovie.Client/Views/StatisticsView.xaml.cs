@@ -73,9 +73,9 @@ public partial class StatisticsView : UserControl
             var mins = d.TotalRuntimeMinutes % 60;
             TotalRuntimeText.Text = string.Format(LanguageManager.GetString("Stats_HourFormat"), hours, mins);
 
-            // 观影完成率
+            // 观影完成率（统一统计卡：进度条由 StatCard 按百分比自绘）
             CompletionRateText.Text = d.CompletionRate + "%";
-            CompletionRateBar.Width = d.CompletionRate * 1.18; // Max width ~118px (card width 150 - padding 32)
+            CompletionRateCard.SetProgress(d.CompletionRate);
 
             // 今年观影
             var thisYearHours = d.ThisYearWatchedRuntimeMinutes / 60;
