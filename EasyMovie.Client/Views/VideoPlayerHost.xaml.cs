@@ -13,6 +13,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text.Json;
 using EasyMovie.Core.Models;
+using EasyMovie.Core.Services;
 using EasyMovie.Data;
 using LibVLCSharp.Shared;
 using MediaPlayer = LibVLCSharp.Shared.MediaPlayer;
@@ -31,6 +32,8 @@ public partial class VideoPlayerHost : UserControl
     private Movie? _movie;
     private bool _isSeeking;
     private bool _isPlaying;
+    // 单次播放会话的完成幂等闸门：TimeChanged 的 90% 判定与 EndReached 先后到达时只落库一次。
+    private readonly WatchCompletionTracker _completionTracker = new();
     private bool _isFullscreen;
     // 播放区现在是 RootGrid 的直接子元素（不再嵌在有 Padding 的 ContentBorder 里），因此无需负 Margin 抵消
     private Thickness _normalMargin = new(0);
@@ -426,6 +429,9 @@ public partial class VideoPlayerHost : UserControl
     {
         if (_movie == null) return;
 
+        // 新播放会话：允许本会话再次记录一次完成（上一会话的闸门在这里失效）。
+        _completionTracker.Reset();
+
         Focus();
         EnsureOverlay();
         // 先释放上一次播放（含其租约），再按当前解码配置取核心：
@@ -485,6 +491,8 @@ public partial class VideoPlayerHost : UserControl
             _mediaPlayer.EndReached += (s, args) =>
             {
                 _isPlaying = false;
+                // EndReached 一律视为完成（时长未知时的唯一可信信号）。
+                ReportWatchCompletion(endReached: true);
                 Dispatcher.BeginInvoke(() =>
                 {
                     _overlay?.SetPlaying(false);
@@ -494,6 +502,8 @@ public partial class VideoPlayerHost : UserControl
             };
             _mediaPlayer.TimeChanged += (s, args) =>
             {
+                // 只做纯逻辑判定；达到阈值才异步落库一次，不随每个回调写库。
+                ReportWatchCompletion();
                 if (!_isSeeking)
                     Dispatcher.BeginInvoke(UpdateSeekBar);
             };
@@ -987,6 +997,57 @@ public partial class VideoPlayerHost : UserControl
             ctx.SaveChanges();
         }
         catch (Exception ex) { Log.Error(ex, "VideoPlayerHost 保存播放进度失败(已忽略)"); }
+    }
+
+    /// <summary>
+    /// 观看完成判定入口：只做纯逻辑判断与一次性抢占，**不在 VLC 回调线程写库**。
+    /// 未达 90% 且未 EndReached 时不会改动 WatchStatus / WatchLog（播放 ≠ 看完）。
+    /// </summary>
+    private void ReportWatchCompletion(bool endReached = false)
+    {
+        var movie = _movie;
+        var player = _mediaPlayer;
+        if (movie == null || movie.Id <= 0 || player == null) return;
+
+        long position;
+        long duration;
+        try
+        {
+            position = player.Time;
+            duration = player.Length;
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "读取播放进度失败，跳过本次完成判定");
+            return;
+        }
+
+        if (!WatchCompletionPolicy.IsCompleted(position, duration, endReached)) return;
+        // 同一播放会话只允许一个调用者落库；90% 与 EndReached 先后到达也不会重复写日志。
+        if (!_completionTracker.TryMarkCompleted()) return;
+
+        _ = RecordWatchCompletionAsync(movie.Id);
+    }
+
+    /// <summary>
+    /// 完成落库：状态与当日 WatchLog 都收口到 <see cref="WatchCompletionService"/>，
+    /// UI 层不再直接持有或写入 WatchLogs。失败则放开闸门，允许后续回调重试。
+    /// </summary>
+    private async Task RecordWatchCompletionAsync(int movieId)
+    {
+        try
+        {
+            using var ctx = DbHelper.CreateContext();
+            await new WatchCompletionService(ctx)
+                .CompleteAsync(movieId, DateTime.Today)
+                .ConfigureAwait(false);
+            Log.Information("观看完成已记录: MovieId={MovieId}", movieId);
+        }
+        catch (Exception ex)
+        {
+            _completionTracker.Reset();
+            Log.Error(ex, "记录观看完成失败(已忽略): MovieId={MovieId}", movieId);
+        }
     }
 
     #region P0 播放增强：字幕/音轨/倍速/截图

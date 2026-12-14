@@ -1179,28 +1179,29 @@ public partial class MovieListView : UserControl
             var movie = await _movieService.GetByIdAsync(id);
             if (movie != null)
             {
-                movie.WatchStatus = movie.WatchStatus switch
+                var nextStatus = movie.WatchStatus switch
                 {
                     WatchStatus.NotWatched => WatchStatus.WantToWatch,
                     WatchStatus.WantToWatch => WatchStatus.Watched,
                     WatchStatus.Watched => WatchStatus.NotWatched,
                     _ => WatchStatus.NotWatched
                 };
-                if (movie.WatchStatus == WatchStatus.Watched) movie.WatchDate = DateTime.Today;
-                else movie.WatchDate = null;
-                await _movieService.UpdateAsync(movie);
-                // 切换到已看时自动添加观影记录
-                if (movie.WatchStatus == WatchStatus.Watched)
+
+                if (nextStatus == WatchStatus.Watched)
                 {
-                    var existingLog = await _context.WatchLogs
-                        .AnyAsync(w => w.MovieId == movie.Id && w.WatchDate.Date == DateTime.Today);
-                    if (!existingLog)
-                    {
-                        _context.WatchLogs.Add(new WatchLog { MovieId = movie.Id, WatchDate = DateTime.Today });
-                        await _context.SaveChangesAsync();
-                        _context.ChangeTracker.Clear();
-                    }
+                    // 手动标记已看：与播放完成共用同一落库口径（已看 + 当日仅一条 WatchLog），
+                    // 只写目标列，不再整实体 Update（避免把海报 BLOB 回写一遍）。
+                    await new WatchCompletionService(_context).CompleteAsync(id, DateTime.Today);
+                    movie.WatchStatus = WatchStatus.Watched;
+                    movie.WatchDate = DateTime.Today;
                 }
+                else
+                {
+                    if (!await _movieService.SetWatchStatusAsync(id, nextStatus, null)) return;
+                    movie.WatchStatus = nextStatus;
+                    movie.WatchDate = null;
+                }
+
                 tb.Text = movie.WatchStatus switch
                 {
                     WatchStatus.NotWatched => LanguageManager.GetString("MovieLib_NotWatched"),
@@ -1228,29 +1229,9 @@ public partial class MovieListView : UserControl
         if (string.IsNullOrEmpty(m.FilePath)) { AppMessageBox.ShowInfo(LanguageManager.GetString("Msg_NoFilePath"), LanguageManager.GetString("Msg_Hint")); return; }
         if (!File.Exists(m.FilePath)) { AppMessageBox.ShowWarning(string.Format(LanguageManager.GetString("Msg_FileNotFound"), m.FilePath), LanguageManager.GetString("Msg_Hint")); return; }
 
-        // 每次播放都标记为已看并更新观影日期。
-        // 用定点更新取代 UpdateAsync(全实体)：后者用 Movies.Update() 标脏全部列，
-        // 等于每次播放都要把 86KB 海报整体回写一遍。现在只写 WatchStatus / WatchDate / UpdatedAt。
-        // 注意：m 是本 context 的跟踪实体，定点更新会直接改到它身上，
-        // 下方 ShowMovieDetail(m) 与内存状态因此自动同步；这里再显式赋值一次，
-        // 是为了在 m 未被跟踪（退化路径）时 UI 也拿到正确状态。
-        await _movieService.SetWatchStatusAsync(id, WatchStatus.Watched, DateTime.Today);
-        m.WatchStatus = WatchStatus.Watched;
-        m.WatchDate = DateTime.Today;
-
-        // 每次播放都添加观影记录，日历可显示
-        var existingLog = await _context.WatchLogs
-            .AnyAsync(w => w.MovieId == m.Id && w.WatchDate.Date == DateTime.Today);
-        if (!existingLog)
-        {
-            _context.WatchLogs.Add(new WatchLog { MovieId = m.Id, WatchDate = DateTime.Today });
-            await _context.SaveChangesAsync();
-            // 播放前 _movieService.UpdateAsync 曾把含 PosterData 的 Movie 实体挂进跟踪器，
-            // 写完后立即清空，避免长期存活的 _context 把整部片的海报常驻内存。
-            _context.ChangeTracker.Clear();
-        }
-        await LoadMoviesAsync();
-
+        // 播放 ≠ 看完：这里只做存在性检查并启动播放器，不再写 WatchStatus / WatchLog。
+        // 已看状态与观影记录改由播放器在「播放到 90% 或 EndReached」时经
+        // WatchCompletionService 幂等落库；打开两秒就退出不会污染观看数据。
         _mainWindow?.ShowMovieDetail(m);
         VideoPlayerHelper.Play(m);
     }
