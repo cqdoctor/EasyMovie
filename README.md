@@ -8,7 +8,7 @@ English | [简体中文](README.zh-CN.md)
 ![WPF](https://img.shields.io/badge/WPF-Material_Design_5.2-68217A)
 ![SQLite](https://img.shields.io/badge/SQLite-EF_Core_9-003B57?logo=sqlite)
 ![Player](https://img.shields.io/badge/Player-LibVLCSharp_3.9.3-orange)
-![Tests](https://img.shields.io/badge/Tests-752-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-CI-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ## 📥 Download
@@ -131,7 +131,7 @@ The UI is fully localized — no hardcoded strings in XAML or code-behind.
 
 | Piece | Where |
 |---|---|
-| Dictionaries | `EasyMovie.Client/Strings/Strings.zh-CN.xaml` / `Strings.en-US.xaml` (752 keys each, identical key sets) |
+| Dictionaries | `EasyMovie.Client/Strings/Strings.zh-CN.xaml` / `Strings.en-US.xaml` (754 keys each, identical key sets) |
 | Lookup | `{DynamicResource Key}` in XAML, `LanguageManager.GetString("Key")` in code |
 | Formatted text | Keys containing `{0}` are code-only and must be used through `string.Format` — referencing them from XAML throws `FormatException` |
 
@@ -153,7 +153,7 @@ Adding a language means two things: copy a dictionary, and add the language to t
 | Database | SQLite + EF Core 9 (code-first, hand-written idempotent migrations) |
 | CSV | CsvHelper 33 |
 | Logging | Serilog 4.2 |
-| Testing | xUnit + Moq + FluentAssertions (752 cases) |
+| Testing | xUnit + Moq + FluentAssertions (counts come from `dotnet test` output) |
 
 ## 📁 Project Structure
 
@@ -179,8 +179,8 @@ EasyMovie/
 │   ├── ImportExport/       # CSV / JSON import and export
 │   ├── MovieApi/           # Douban / TMDB / OMDb / 1905 / Maoyan / Baidu Baike clients + local cache
 │   └── AIChat/             # LLM client (OpenAI-compatible, streaming)
-├── EasyMovie.Tests/        # Core + data tests (694)
-├── EasyMovie.Client.Tests/ # Client-side tests, STA + UseWPF (58)
+├── EasyMovie.Tests/        # Core + data tests
+├── EasyMovie.Client.Tests/ # Client-side tests, STA + UseWPF
 ├── EasyMovie.BackfillRunner/ # Standalone rating/metadata backfill CLI
 ├── MovieListHeadlessTest/  # Headless host: instantiates real views, drives load/page/switch, guards i18n
 └── acceptance/             # Audit tooling (i18n scan, snapshot/diff scripts)
