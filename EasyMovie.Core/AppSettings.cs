@@ -56,10 +56,24 @@ public static class AppSettings
         return hour >= 18 || hour < 6;
     }
 
+    /// <summary>默认皮肤标识。旧版把明暗（Dark / Light）当成皮肤存进这里，升级后统一归到默认皮肤。</summary>
+    public const string DefaultSkinName = "Purple";
+
+    /// <summary>把历史 SkinName 归一化为当前目录里的皮肤标识。
+    /// 旧版 5 个“皮肤”里的 Dark / Light 实际是明暗主题，现已合并为三态主题，历史值迁移到默认紫；
+    /// 空值与未知值同样回落到默认皮肤，避免加载到不存在的皮肤资源。</summary>
+    public static string NormalizeSkinName(string? name) => name?.Trim().ToLowerInvariant() switch
+    {
+        "ocean" => "Ocean",
+        "forest" => "Forest",
+        "sunset" => "Sunset",
+        _ => DefaultSkinName
+    };
+
     public static string SkinName
     {
-        get => _current.SkinName;
-        set { _current.SkinName = value; Save(); }
+        get => NormalizeSkinName(_current.SkinName);
+        set { _current.SkinName = NormalizeSkinName(value); Save(); }
     }
 
     public static string? TmdbApiKey
@@ -265,6 +279,14 @@ public static class AppSettings
             {
                 var json = File.ReadAllText(SettingsPath);
                 _current = JsonSerializer.Deserialize<SettingsData>(json) ?? new();
+                // 旧版把 Dark / Light 写进 SkinName；只读时归一化会让设置页每次显示默认皮肤，
+                // 但配置文件里仍是旧值。这里一次性回写，完成真实迁移。
+                var normalized = NormalizeSkinName(_current.SkinName);
+                if (normalized != _current.SkinName)
+                {
+                    _current.SkinName = normalized;
+                    Save();
+                }
             }
         }
         catch (Exception ex)
@@ -310,7 +332,7 @@ public static class AppSettings
     private class SettingsData
     {
         public AppThemeMode Theme { get; set; } = AppThemeMode.System;
-        public string SkinName { get; set; } = "";
+        public string SkinName { get; set; } = DefaultSkinName;
         public string? TmdbApiKey { get; set; }
         public string? HttpProxy { get; set; }
         public string? DoubanCookie { get; set; }

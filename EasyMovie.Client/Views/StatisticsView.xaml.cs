@@ -63,24 +63,24 @@ public partial class StatisticsView : UserControl
         {
             if (_vm is null) return;
             var d = await _vm!.StatisticsService.GetStatisticsAsync();
-            TotalMoviesText.Text = d.TotalMovies.ToString();
-            WatchedText.Text = d.Watched.ToString();
-            WantWatchText.Text = d.WantToWatch.ToString();
-            AvgRatingText.Text = d.AverageRating.ToString("F1");
-            FavoritesText.Text = d.Favorites.ToString();
+            TotalMoviesCard.Value = d.TotalMovies.ToString();
+            WatchedCard.Value = d.Watched.ToString();
+            WantWatchCard.Value = d.WantToWatch.ToString();
+            AvgRatingCard.Value = d.AverageRating.ToString("F1");
+            FavoritesCard.Value = d.Favorites.ToString();
 
             var hours = d.TotalRuntimeMinutes / 60;
             var mins = d.TotalRuntimeMinutes % 60;
-            TotalRuntimeText.Text = string.Format(LanguageManager.GetString("Stats_HourFormat"), hours, mins);
+            TotalRuntimeCard.Value = string.Format(LanguageManager.GetString("Stats_HourFormat"), hours, mins);
 
-            // 观影完成率
-            CompletionRateText.Text = d.CompletionRate + "%";
-            CompletionRateBar.Width = d.CompletionRate * 1.18; // Max width ~118px (card width 150 - padding 32)
+            // 观影完成率（统一统计卡：进度条由 StatCard 按百分比自绘）
+            CompletionRateCard.Value = d.CompletionRate + "%";
+            CompletionRateCard.SetProgress(d.CompletionRate);
 
             // 今年观影
             var thisYearHours = d.ThisYearWatchedRuntimeMinutes / 60;
             var thisYearMins = d.ThisYearWatchedRuntimeMinutes % 60;
-            ThisYearWatchedText.Text = $"{d.ThisYearWatchedCount}{LanguageManager.GetString("Stats_ThisYearMovies")} · {string.Format(LanguageManager.GetString("Stats_HourFormat"), thisYearHours, thisYearMins)}";
+            ThisYearCard.Value = $"{d.ThisYearWatchedCount}{LanguageManager.GetString("Stats_ThisYearMovies")} · {string.Format(LanguageManager.GetString("Stats_HourFormat"), thisYearHours, thisYearMins)}";
 
             // 评分分布
             var ratingItems = Enumerable.Range(1, 10).Reverse().Select(r =>

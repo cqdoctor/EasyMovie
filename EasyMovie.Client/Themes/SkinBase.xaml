@@ -5,9 +5,11 @@
     <!-- 公共样式模板（颜色通过 DynamicResource 引用 Skin 刷子） -->
     <!-- ============================================ -->
 
-    <!-- 滚动条皮肤颜色刷子（LoadSkin 会覆盖） -->
-    <SolidColorBrush x:Key="Skin.ScrollBarThumbBrush" Color="#55FFFFFF" />
-    <SolidColorBrush x:Key="Skin.ScrollBarThumbHoverBrush" Color="#AAFFFFFF" />
+    <!-- 进度/条形轨道：中性半透明，深浅主题通用；LoadSkin 会按明暗覆盖为更合适的透明度。
+         旧的 Skin.ScrollBarThumb* 刷子全项目零引用（原生滚动条模板不读它们），已清理。 -->
+    <SolidColorBrush x:Key="Skin.TrackBrush" Color="#26808080" />
+
+    <!-- Skin.ValueBrush（统计卡数值强调色）由 App.LoadSkin 按皮肤与明暗写入，不在此设默认值。 -->
 
     <!-- 滚动条：继承 MaterialDesign 原生模板，仅调窄宽度 -->
     <Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}">
@@ -21,12 +23,6 @@
                 <Setter Property="MinWidth" Value="0" />
             </Trigger>
         </Style.Triggers>
-    </Style>
-
-    <!-- 统计卡片样式 -->
-    <Style x:Key="StatCardStyle" TargetType="Border">
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="12,10" />
     </Style>
 
 </ResourceDictionary>

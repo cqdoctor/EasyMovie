@@ -14,11 +14,11 @@ using EasyMovie.Core.Services;
 using EasyMovie.Tools.AIChat;
 using EasyMovie.Tools.ImportExport;
 using EasyMovie.Tools.MovieApi;
+using EasyMovie.Client.Themes;
 using EasyMovie.Client.ViewModels;
 using EasyMovie.Client.Views;
 using EasyMovie.Data;
 using EasyMovie.Data.Repositories;
-using MaterialDesignColors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -400,7 +400,7 @@ public partial class App : Application
 
     private static void ApplyTheme(bool dark)
     {
-        // 1. 切换 MaterialDesign 主题
+        // 1. 切换 MaterialDesign 明暗基底（MDIX 5.2 的 setter 会重新生成主题字典）
         if (Current.Resources.MergedDictionaries.Count > 0 &&
             Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)
         {
@@ -409,12 +409,8 @@ public partial class App : Application
                 : MaterialDesignThemes.Wpf.BaseTheme.Light;
         }
 
-        // 2. 切换皮肤颜色刷子
-        var skinName = AppSettings.SkinName;
-        if (string.IsNullOrEmpty(skinName))
-            skinName = dark ? "Dark" : "Light";
-
-        LoadSkin(skinName);
+        // 2. 切换皮肤：主次色 + 标题栏/数值刷子（明暗是主题，不再当皮肤）
+        LoadSkin(AppSettings.SkinName, dark);
     }
 
     /// <summary>读取 Windows 系统“应用”深浅色（注册表 AppsUseLightTheme，0=深色 1=浅色）。非 Windows 或读取失败回退夜间时间判定。</summary>
@@ -464,40 +460,46 @@ public partial class App : Application
         }
     }
 
-    /// <summary>加载指定皮肤，写入刷子 + 切换主色调</summary>
-    public static void LoadSkin(string skinName)
+    /// <summary>加载指定皮肤：写入标题栏/数值/轨道刷子，并切换 MDIX 主次色。
+    /// dark 显式传入时按该明暗取值；不传则用当前主题（设置页点色板的路径）。</summary>
+    public static void LoadSkin(string skinName, bool? dark = null)
     {
         try
         {
-            var skinUri = new Uri($"Themes/Skin.{skinName}.xaml", UriKind.Relative);
-            var skinDict = new ResourceDictionary { Source = skinUri };
+            var skin = SkinCatalog.Get(skinName);
+            var isDark = dark ?? IsDarkTheme;
+            var (bg, fg) = skin.TitleBarColors(isDark);
 
-            foreach (var key in skinDict.Keys)
-            {
-                Current.Resources[key] = skinDict[key];
-            }
+            Current.Resources["Skin.TitleBarBrush"] = FrozenBrush(bg);
+            Current.Resources["Skin.TitleBarTextBrush"] = FrozenBrush(fg);
+            Current.Resources["Skin.ValueBrush"] = FrozenBrush(skin.ValueColor(isDark));
+            // 轨道：浅色用中性灰（原 #26808080 提为令牌），深色改用半透明白，避免深底上出现亮条。
+            Current.Resources["Skin.TrackBrush"] = FrozenBrush(isDark
+                ? Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)
+                : Color.FromArgb(0x26, 0x80, 0x80, 0x80));
 
-            // 切换 MaterialDesign 主色调
+            // 切换 MaterialDesign 主色调（BundledTheme 属性赋值会重新生成主色系刷子）
             if (Current.Resources.MergedDictionaries.Count > 0 &&
                 Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)
             {
-                var (acc, sec) = skinName switch
-                {
-                    "Ocean" => (PrimaryColor.LightBlue, SecondaryColor.Cyan),
-                    "Forest" => (PrimaryColor.Green, SecondaryColor.LightGreen),
-                    "Sunset" => (PrimaryColor.Orange, SecondaryColor.Amber),
-                    _ => (PrimaryColor.DeepPurple, SecondaryColor.Purple),
-                };
-                theme.PrimaryColor = acc;
-                theme.SecondaryColor = sec;
+                theme.PrimaryColor = skin.Primary;
+                theme.SecondaryColor = skin.Secondary;
             }
 
-            Log.Information("皮肤切换: {Skin}", skinName);
+            Log.Information("皮肤切换: {Skin} ({Base})", skin.Name, isDark ? "Dark" : "Light");
         }
         catch (Exception ex)
         {
             Log.Error(ex, "皮肤加载失败: {Skin}", skinName);
         }
+    }
+
+    /// <summary>创建并冻结一支刷子；不冻结资源里借来的刷子，避免影响 MDIX 自身。</summary>
+    private static SolidColorBrush FrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     /// <summary>检测到新视频文件，自动导入到电影库</summary>

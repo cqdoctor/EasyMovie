@@ -585,6 +585,9 @@
     <sys:String x:Key="Settings_SkinForest">森林</sys:String>
     <sys:String x:Key="Settings_SkinSunset">日落</sys:String>
     <sys:String x:Key="Settings_SkinLight">亮白</sys:String>
+    <sys:String x:Key="Settings_SkinPurple">经典紫</sys:String>
+    <sys:String x:Key="Settings_ThemeMode">明暗模式</sys:String>
+    <sys:String x:Key="Settings_SkinPalette">皮肤配色</sys:String>
     <sys:String x:Key="Settings_LangZhSub">简体中文</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key（可选，免费申请）</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">如何获取 TMDB API Key</sys:String>

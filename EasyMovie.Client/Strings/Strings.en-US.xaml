@@ -572,6 +572,9 @@
     <sys:String x:Key="Settings_SkinForest">Forest</sys:String>
     <sys:String x:Key="Settings_SkinSunset">Sunset</sys:String>
     <sys:String x:Key="Settings_SkinLight">Light</sys:String>
+    <sys:String x:Key="Settings_SkinPurple">Classic purple</sys:String>
+    <sys:String x:Key="Settings_ThemeMode">Light / dark</sys:String>
+    <sys:String x:Key="Settings_SkinPalette">Colour skin</sys:String>
     <sys:String x:Key="Settings_LangZhSub">Simplified Chinese</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key (optional, free)</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">How to get a TMDB API Key</sys:String>

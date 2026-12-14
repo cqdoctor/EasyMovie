@@ -15,6 +15,7 @@ using EasyMovie.Data;
 using EasyMovie.Data.Repositories;
 using EasyMovie.Tools.ImportExport;
 using EasyMovie.Tools.MovieApi;
+using EasyMovie.Client.Themes;
 using EasyMovie.Client.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -40,6 +41,7 @@ public partial class SettingsView : UserControl
         DoubanCookieBox.Text = AppSettings.DoubanCookie ?? "";
         OmdbKeyBox.Text = AppSettings.OmdbApiKey ?? "";
         UpdateSkinStyles();
+        UpdateThemeStyles();
         UpdateLanguageStyles();
         InitBackupSettings();
         InitAISettings();
@@ -53,21 +55,54 @@ public partial class SettingsView : UserControl
     {
         if (sender is Button btn && btn.Tag is string skinName)
         {
-            AppSettings.SkinName = skinName;
-            App.LoadSkin(skinName);
+            var canonical = SkinCatalog.Get(skinName).Name;
+            AppSettings.SkinName = canonical;
+            App.LoadSkin(canonical);
             UpdateSkinStyles();
         }
     }
 
+    /// <summary>皮肤选中态由数据模型驱动，新增皮肤只需在 SkinCatalog.All 加一行。</summary>
     private void UpdateSkinStyles()
     {
-        var skin = AppSettings.SkinName;
-        if (string.IsNullOrEmpty(skin)) skin = App.IsDarkTheme ? "Dark" : "Light";
-        SkinDarkBtn.Opacity = skin == "Dark" ? 1.0 : 0.5;
-        SkinOceanBtn.Opacity = skin == "Ocean" ? 1.0 : 0.5;
-        SkinForestBtn.Opacity = skin == "Forest" ? 1.0 : 0.5;
-        SkinSunsetBtn.Opacity = skin == "Sunset" ? 1.0 : 0.5;
-        SkinLightBtn.Opacity = skin == "Light" ? 1.0 : 0.5;
+        var current = SkinCatalog.Get(AppSettings.SkinName).Name;
+        foreach (var skin in SkinCatalog.All)
+            skin.IsSelected = skin.Name == current;
+    }
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<AppThemeMode>(tag, out var mode)) return;
+        App.SetTheme(mode);
+        UpdateThemeStyles();
+        UpdateSkinStyles(); // 标题栏按新明暗重算，皮肤不变但选中态保持一致
+    }
+
+    /// <summary>明暗三态：选中项用实心主色，未选中项描边，避免只靠透明度暗示。</summary>
+    private void UpdateThemeStyles()
+    {
+        ThemeSystemBtn.Content = LanguageManager.GetString("Settings_ThemeSystem");
+        ThemeDarkBtn.Content = LanguageManager.GetString("Settings_ThemeDark");
+        ThemeLightBtn.Content = LanguageManager.GetString("Settings_ThemeLight");
+
+        var mode = AppSettings.Theme;
+        ApplyThemeButtonState(ThemeSystemBtn, mode == AppThemeMode.System);
+        ApplyThemeButtonState(ThemeDarkBtn, mode == AppThemeMode.Dark);
+        ApplyThemeButtonState(ThemeLightBtn, mode == AppThemeMode.Light);
+    }
+
+    private void ApplyThemeButtonState(Button button, bool selected)
+    {
+        var primary = TryFindResource("MaterialDesign.Brush.Primary") as Brush ?? Brushes.Transparent;
+        var body = TryFindResource("MaterialDesignBody") as Brush ?? System.Windows.SystemColors.ControlTextBrush;
+        var divider = TryFindResource("MaterialDesignDivider") as Brush ?? Brushes.Gray;
+
+        button.Background = selected ? primary : Brushes.Transparent;
+        button.Foreground = selected ? Brushes.White : body;
+        button.BorderBrush = selected ? Brushes.Transparent : divider;
+        button.BorderThickness = new Thickness(1);
+        button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
     }
 
     private void ZhLang_Click(object sender, RoutedEventArgs e)
@@ -87,6 +122,10 @@ public partial class SettingsView : UserControl
         var lang = LanguageManager.CurrentLanguage;
         ZhLangBtn.Opacity = lang == "zh-CN" ? 1.0 : 0.5;
         EnLangBtn.Opacity = lang == "en-US" ? 1.0 : 0.5;
+        UpdateThemeStyles();
+        // 色板文案走 LocalizeConverter，语言切换不会自动重算绑定；重建一次条目即可刷新。
+        SkinItems.ItemsSource = null;
+        SkinItems.ItemsSource = SkinCatalog.All;
     }
 
     private void SaveNetwork_Click(object sender, RoutedEventArgs e)
