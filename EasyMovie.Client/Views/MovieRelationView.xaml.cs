@@ -6,11 +6,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using EasyMovie.Core.Models;
 using EasyMovie.Data;
-using Microsoft.EntityFrameworkCore;
+using EasyMovie.Client.Helpers;
 using EasyMovie.Client.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +20,9 @@ namespace EasyMovie.Client.Views;
 public partial class MovieRelationView : UserControl
 {
     private readonly MovieRelationViewModel _vm;
+    private readonly MovieRelationQueryService _relationQuery;
     private readonly MainWindow? _mainWindow;
+    private bool _hasAnyMovies;
     private List<MovieNode> _nodes = new();
     private List<MovieLink> _links = new();
     private int? _dragNodeId;
@@ -47,24 +48,54 @@ public partial class MovieRelationView : UserControl
         // 通过 DI 容器解析 ViewModel（承载 DbContext）；DI 不可用时回退手工创建，行为等价
         _vm = App.Services?.GetService<MovieRelationViewModel>()
               ?? new MovieRelationViewModel(DbHelper.CreateContext());
+        _relationQuery = new MovieRelationQueryService(_vm.Context);
         Loaded += async (s, e) => await LoadDataAsync();
         GraphContainer.SizeChanged += (s, e) => { if (_centered && _nodes.Count > 0) ApplyTransform(); };
     }
 
     private async Task LoadDataAsync()
     {
-        var movies = await _vm.Context.Movies
-            .Include(m => m.MovieTags).ThenInclude(mt => mt.Tag)
-            .Where(m => !string.IsNullOrEmpty(m.Director) || !string.IsNullOrEmpty(m.Cast)
-                || !string.IsNullOrEmpty(m.Country) || m.MovieTags.Any() || m.Year > 0)
-            .ToListAsync();
+        // 两条窄查询：构图字段 + (MovieId, TagName)。不 Include 实体，也不读 PosterData。
+        var movies = await _relationQuery.LoadAsync();
+        _hasAnyMovies = movies.Count > 0;
 
         BuildGraph(movies);
         RunForceLayout(200);
         NormalizeCoordinates();
         _centered = true;
         ApplyTransform();
+        // 先画占位节点让界面立即响应，再补海报（缺失保留占位图）。
         RenderGraph();
+        UpdateEmptyState();
+        await LoadPostersAsync();
+        RenderGraph();
+    }
+
+    private async Task LoadPostersAsync()
+    {
+        foreach (var node in _nodes)
+        {
+            try
+            {
+                node.Poster = await PosterCache.GetThumbnailAsync(
+                    node.MovieId, null, (int)(NodeRadius * 2), (int)(NodeRadius * 2));
+            }
+            catch (Exception ex) { Log.Error(ex, "MovieRelationView 读取海报缓存失败(已忽略): MovieId={MovieId}", node.MovieId); }
+        }
+    }
+
+    /// <summary>空库 / 当前筛选无关联两种状态给出明确提示，避免空白画布被误认为加载失败。</summary>
+    private void UpdateEmptyState()
+    {
+        if (_nodes.Count > 0)
+        {
+            EmptyHint.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        EmptyHintText.Text = LanguageManager.GetString(
+            _hasAnyMovies ? "Relation_NoLinks" : "Relation_EmptyLibrary");
+        EmptyHint.Visibility = Visibility.Visible;
     }
 
     private void NormalizeCoordinates()
@@ -109,7 +140,7 @@ public partial class MovieRelationView : UserControl
         ZoomText.Text = $"{(int)(scale * 100)}%";
     }
 
-    private void BuildGraph(List<Movie> movies)
+    private void BuildGraph(List<MovieRelationItem> movies)
     {
         _nodes.Clear();
         _links.Clear();
@@ -149,9 +180,8 @@ public partial class MovieRelationView : UserControl
             }
             if (showGenre)
             {
-                foreach (var mt in m.MovieTags)
+                foreach (var tagName in m.TagNames)
                 {
-                    var tagName = mt.Tag?.Name;
                     if (string.IsNullOrEmpty(tagName)) continue;
                     if (!genreMap.ContainsKey(tagName)) genreMap[tagName] = new List<int>();
                     genreMap[tagName].Add(m.Id);
@@ -232,7 +262,6 @@ public partial class MovieRelationView : UserControl
                 MovieId = m.Id,
                 Title = m.Title,
                 Year = m.Year,
-                PosterData = m.PosterData,
                 X = canvasWidth / 2 + _rng.NextDouble() * 300 - 150,
                 Y = canvasHeight / 2 + _rng.NextDouble() * 300 - 150
             });
@@ -415,30 +444,19 @@ public partial class MovieRelationView : UserControl
             };
             nodeGroup.Children.Add(circle);
 
-            if (node.PosterData is { Length: > 0 })
+            if (node.Poster != null)
             {
-                try
+                var img = new Image
                 {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.StreamSource = new System.IO.MemoryStream(node.PosterData);
-                    bmp.EndInit();
-                    bmp.Freeze();
-
-                    var img = new Image
-                    {
-                        Source = bmp,
-                        Width = NodeRadius * 2 - 4,
-                        Height = NodeRadius * 2 - 4,
-                        Stretch = Stretch.UniformToFill,
-                        Clip = new EllipseGeometry(new Point(NodeRadius - 2, NodeRadius - 2), NodeRadius - 2, NodeRadius - 2)
-                    };
-                    Canvas.SetLeft(img, 2);
-                    Canvas.SetTop(img, 2);
-                    nodeGroup.Children.Add(img);
-                }
-                catch (Exception ex) { Log.Error(ex, "MovieRelationView 渲染异常"); }
+                    Source = node.Poster,
+                    Width = NodeRadius * 2 - 4,
+                    Height = NodeRadius * 2 - 4,
+                    Stretch = Stretch.UniformToFill,
+                    Clip = new EllipseGeometry(new Point(NodeRadius - 2, NodeRadius - 2), NodeRadius - 2, NodeRadius - 2)
+                };
+                Canvas.SetLeft(img, 2);
+                Canvas.SetTop(img, 2);
+                nodeGroup.Children.Add(img);
             }
             else
             {
@@ -639,7 +657,7 @@ internal class MovieNode
     public int MovieId { get; set; }
     public string Title { get; set; } = "";
     public int Year { get; set; }
-    public byte[]? PosterData { get; set; }
+    public ImageSource? Poster { get; set; }
     public double X { get; set; }
     public double Y { get; set; }
     public double Vx { get; set; }
