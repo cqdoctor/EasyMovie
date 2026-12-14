@@ -1,0 +1,72 @@
+================ XAML 硬编码中文（会直接渲染）================
+
+================ C# 里的中文字面量 ================
+
+EasyMovie.Client/DbHelper.cs  UI=0 待判=24 非UI(日志/异常等,已排除)=17
+   518  [unknown] "动作"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "喜剧"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "剧情"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "科幻"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "恐怖"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "爱情"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "悬疑"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   518  [unknown] "惊悚"   ?? "动作", "喜剧", "剧情", "科幻", "恐怖", "爱情", "悬疑", "惊悚",
+   519  [unknown] "动画"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "冒险"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "奇幻"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "犯罪"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "纪录片"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "战争"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "传记"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   519  [unknown] "历史"   ?? "动画", "冒险", "奇幻", "犯罪", "纪录片", "战争", "传记", "历史",
+   520  [unknown] "音乐"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "家庭"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "西部"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "短片"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "武侠"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "古装"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "灾难"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+   520  [unknown] "黑色幽默"   ?? "音乐", "家庭", "西部", "短片", "武侠", "古装", "灾难", "黑色幽默"
+
+EasyMovie.Client/Views/MovieListView.xaml.cs  UI=0 待判=5 非UI(日志/异常等,已排除)=28
+  1726  [unknown] "包含同年缺佐证"   ?? "包含同年缺佐证"));
+  1777  [unknown] "《{r.Title}》id={r.ExternalId} 相似度={r.Score:0.00} 年差={r.YearDiff} 原因={r.Reason}"   ?? .Select(r => $"《{r.Title}》id={r.ExternalId} 相似度={r.Score:0.00} 年差={r.Y
+  1786  [unknown] "软校验"   ?? => reason.StartsWith("软校验", StringComparison.Ordinal) ? 0
+  1787  [unknown] "缺佐证"   ?? : reason.Contains("缺佐证", StringComparison.Ordinal) ? 1
+  1788  [unknown] "相似度"   ?? : reason.Contains("相似度", StringComparison.Ordinal) ? 2
+
+EasyMovie.Client/Views/LibVlcProvider.cs  UI=0 待判=4 非UI(日志/异常等,已排除)=5
+    73  [unknown] "解码模式变更且无使用者"   ?? idle?.DisposeNow("解码模式变更且无使用者");
+    75  [unknown] "LibVLC 核心已退场并立即释放"   ?? ? "LibVLC 核心已退场并立即释放"
+    76  [unknown] "LibVLC 核心已退场（等待最后一个使用者释放）"   ?? : "LibVLC 核心已退场（等待最后一个使用者释放）");
+    92  [unknown] "应用退出且无使用者"   ?? idle?.DisposeNow("应用退出且无使用者");
+
+EasyMovie.Client/MainWindow.xaml.cs  UI=0 待判=2 非UI(日志/异常等,已排除)=27
+   203  [unknown] "[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] MainWindow.OnLoaded 触发（主窗口已创建并显示）\\n"   ?? $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] MainWindow.OnLoaded 触发（主窗口已
+   598  [unknown] "构造={ctorForLog}ms 到首帧={swForLog.ElapsedMilliseconds}ms"   ?? $"构造={ctorForLog}ms 到首帧={swForLog.ElapsedMilliseconds}ms");
+
+EasyMovie.Client/Views/AIRecommendationView.xaml.cs  UI=0 待判=2 非UI(日志/异常等,已排除)=1
+    83  [unknown] "想看"   ?? ### 用户标记"想看"的电影
+    94  [unknown] "在线搜索"   ?? 5. 如果库中没有合适的电影，诚实告知并建议可以从"在线搜索"添加新电影
+
+EasyMovie.Client/App.xaml.cs  UI=0 待判=1 非UI(日志/异常等,已排除)=44
+   120  [unknown] "枚举失败:{ex.GetType().Name}"   ?? catch (Exception ex) { cnt = $"枚举失败:{ex.GetType().Name}"; }
+
+EasyMovie.Client/Views/WatchDiaryView.xaml.cs  UI=0 待判=1 非UI(日志/异常等,已排除)=1
+   111  [unknown] "yyyy年MM月dd日 dddd"   ?? ? log.WatchDate.ToString("yyyy年MM月dd日 dddd", System.Globalization.Cult
+
+================ 汇总 ================
+XAML 命中（属性/文本）: 0 处，涉及 0 个文件
+C# UI 命中: 0 处；待人工判定: 39 处；已排除的非 UI: 184 处
+
+================ 语言键完整性 ================
+XAML 引用的语言键: 384 个
+zh 词典缺键: 无
+en 词典缺键: 无
+仅 zh 有: 无
+仅 en 有: 无
+空/纯空白值: 无
+C# 引用的语言键: 307 个
+C# 缺键(zh): 无
+C# 缺键(en): 无
+结论：键完整，无空白值
