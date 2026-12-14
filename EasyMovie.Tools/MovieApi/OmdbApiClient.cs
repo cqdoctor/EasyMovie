@@ -217,9 +217,46 @@ public class OmdbApiClient : IMovieApiClient
             Rating = rating,
             RatingCount = ratingCount,
             ExternalId = $"{title}|{year}",
-            Source = "omdb"
+            Source = "omdb",
+            // OMDb 的 Genre 是英文逗号串（如 "Drama, Crime"）。此前完全没解析，
+            // 导致 OMDb 命中的影片拿不到任何类型，MovieTags 通路断在这里。
+            Genres = ParseGenres(GetString(root, "Genre"))
         };
     }
+
+    /// <summary>
+    /// 解析 OMDb Genre 字段为标签列表。
+    /// OMDb 返回英文类型（"Drama, Crime"），而豆瓣/TMDB 与种子标签都是中文；
+    /// 这里按常见类型映射成中文，未知值保留原文，避免同一类型在标签表里中英各一份。
+    /// </summary>
+    private static List<string>? ParseGenres(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || raw == "N/A") return null;
+
+        var genres = new List<string>();
+        foreach (var part in raw.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var name = part.Trim();
+            if (name.Length == 0) continue;
+            if (GenreMap.TryGetValue(name, out var mapped)) name = mapped;
+            if (!genres.Contains(name)) genres.Add(name);
+        }
+        return genres.Count > 0 ? genres : null;
+    }
+
+    /// <summary>OMDb 英文类型 → 中文标签（与 DbHelper.SeedDefaultTags 的种子标签命名保持一致）。</summary>
+    private static readonly Dictionary<string, string> GenreMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "Action", "动作" }, { "Adventure", "冒险" }, { "Animation", "动画" },
+        { "Biography", "传记" }, { "Comedy", "喜剧" }, { "Crime", "犯罪" },
+        { "Documentary", "纪录片" }, { "Drama", "剧情" }, { "Family", "家庭" },
+        { "Fantasy", "奇幻" }, { "Film-Noir", "黑色电影" }, { "History", "历史" },
+        { "Horror", "恐怖" }, { "Music", "音乐" }, { "Musical", "歌舞" },
+        { "Mystery", "悬疑" }, { "Romance", "爱情" }, { "Sci-Fi", "科幻" },
+        { "Short", "短片" }, { "Sport", "运动" }, { "Thriller", "惊悚" },
+        { "War", "战争" }, { "Western", "西部" }, { "Game-Show", "游戏节目" },
+        { "News", "新闻" }, { "Reality-TV", "真人秀" }, { "Talk-Show", "脱口秀" },
+    };
 
     private static string GetString(JsonElement element, string name)
     {

@@ -362,6 +362,10 @@ public class MovieInfoFetcher
                 if (string.IsNullOrEmpty(detail.Country)) detail.Country = best.Country;
                 if (!detail.Runtime.HasValue) detail.Runtime = best.Runtime;
                 if (!detail.Rating.HasValue) detail.Rating = best.Rating;
+                // 类型：详情缺失时用搜索结果兜底（豆瓣/TMDB 列表页也会带类型），
+                // 否则 OMDb 等只给详情类型的来源会被空值覆盖。
+                if ((detail.Genres == null || detail.Genres.Count == 0) && best.Genres is { Count: > 0 })
+                    detail.Genres = best.Genres;
                 return detail;
             }
             catch (OperationCanceledException) { throw; }
@@ -464,6 +468,10 @@ public class MovieInfoFetcher
             target.Year = source.Year;
         if (!target.Rating.HasValue && source.Rating.HasValue)
             target.Rating = source.Rating;
+        // 类型：先到的非空结果优先（豆瓣/TMDB 中文类型优先于 OMDb 映射结果），
+        // 避免多源合并时把已有类型整组丢掉——这与 MovieSearchResult.Genres 的注释契约一致。
+        if ((target.Genres == null || target.Genres.Count == 0) && source.Genres is { Count: > 0 })
+            target.Genres = source.Genres;
         if (string.IsNullOrEmpty(target.ExternalId) && !string.IsNullOrEmpty(source.ExternalId))
         {
             target.ExternalId = source.ExternalId;
