@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EasyMovie · 浅色皮肤方案预览</title>
+<style>
+/* ============ 基础 ============ */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  color:var(--text);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:var(--bg-layer,none);
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+h1,h2,h3,h4,p{margin:0}
+::selection{background:var(--accent-soft)}
+
+/* ============ 皮肤 A：玻璃拟态 + 柔光渐变 ============ */
+body[data-skin="a"]{
+  --bg:#eef0f7;
+  --bg-layer:
+    radial-gradient(820px 560px at 6% -4%, #e3d9ff 0%, transparent 62%),
+    radial-gradient(760px 520px at 96% 2%, #d8e8ff 0%, transparent 60%),
+    radial-gradient(680px 520px at 78% 100%, #ffe1ef 0%, transparent 62%),
+    radial-gradient(560px 420px at 22% 96%, #d9f4f2 0%, transparent 60%);
+  --text:#2b2c40;
+  --muted:#7b7f98;
+  --line:rgba(118,118,170,.14);
+  --window-bg:rgba(255,255,255,.46);
+  --window-border:1px solid rgba(255,255,255,.85);
+  --window-shadow:0 34px 90px rgba(78,74,150,.16),0 2px 8px rgba(78,74,150,.05);
+  --window-radius:26px;
+  --card-bg:rgba(255,255,255,.62);
+  --card-border:1px solid rgba(255,255,255,.92);
+  --card-shadow:0 14px 34px rgba(86,82,168,.10),inset 0 1px 0 rgba(255,255,255,.8);
+  --card-blur:blur(16px) saturate(150%);
+  --radius:22px;
+  --radius-sm:14px;
+  --accent:#6c5ce7;
+  --accent2:#4c8dff;
+  --accent-soft:rgba(108,92,231,.12);
+  --sidebar-bg:rgba(255,255,255,.32);
+  --titlebar-bg:rgba(255,255,255,.38);
+  --statusbar-bg:rgba(255,255,255,.34);
+  --nav-active:rgba(255,255,255,.85);
+  --nav-active-text:#4b3fd0;
+  --track:rgba(108,92,231,.13);
+  --poster-shadow:0 12px 26px rgba(80,78,150,.18);
+  --font-display:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --head-weight:700;
+  --greeting-bg:linear-gradient(120deg,rgba(255,255,255,.72),rgba(238,233,255,.55));
+}
+/* ============ 皮肤 B：Bento 大圆角 + 高对比 ============ */
+body[data-skin="b"]{
+  --bg:#f8f5ef;
+  --bg-layer:
+    radial-gradient(900px 500px at 100% 0%, #eef2ff 0%, transparent 55%),
+    radial-gradient(700px 420px at 0% 100%, #fff1ea 0%, transparent 55%),
+    repeating-linear-gradient(90deg, rgba(24,32,52,.028) 0 1px, transparent 1px 72px);
+  --text:#101522;
+  --muted:#6c7385;
+  --line:#eae3d7;
+  --window-bg:#fffdf9;
+  --window-border:1px solid #eae2d5;
+  --window-shadow:0 30px 70px rgba(64,52,34,.12);
+  --window-radius:28px;
+  --card-bg:#ffffff;
+  --card-border:1px solid #ede6da;
+  --card-shadow:0 1px 2px rgba(38,30,18,.035);
+  --card-blur:none;
+  --radius:26px;
+  --radius-sm:18px;
+  --accent:#1a4dff;
+  --accent2:#ff5a4f;
+  --accent-soft:rgba(26,77,255,.10);
+  --sidebar-bg:#fbf8f2;
+  --titlebar-bg:#fbf8f2;
+  --statusbar-bg:#fbf8f2;
+  --nav-active:#101522;
+  --nav-active-text:#ffffff;
+  --track:#eef0f6;
+  --poster-shadow:0 10px 22px rgba(32,32,50,.12);
+  --font-display:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --head-weight:800;
+  --greeting-bg:#ffffff;
+}
+/* ============ 皮肤 C：暖白极简 + 细腻阴影 ============ */
+body[data-skin="c"]{
+  --bg:#f6f1e8;
+  --bg-layer:
+    radial-gradient(760px 480px at 88% 0%, #f2ece0 0%, transparent 60%),
+    radial-gradient(620px 440px at 4% 100%, #eef1e9 0%, transparent 60%);
+  --text:#2f2a24;
+  --muted:#8b8276;
+  --line:#e7ded0;
+  --window-bg:#fbf8f2;
+  --window-border:1px solid #e8dfd1;
+  --window-shadow:0 22px 55px rgba(84,68,48,.09);
+  --window-radius:22px;
+  --card-bg:#fffdf8;
+  --card-border:1px solid rgba(140,120,95,.16);
+  --card-shadow:0 8px 24px rgba(92,74,52,.055);
+  --card-blur:none;
+  --radius:18px;
+  --radius-sm:12px;
+  --accent:#6f8f7a;
+  --accent2:#c0785a;
+  --accent-soft:rgba(111,143,122,.13);
+  --sidebar-bg:#f7f2e9;
+  --titlebar-bg:#f7f2e9;
+  --statusbar-bg:#f7f2e9;
+  --nav-active:#fffdf8;
+  --nav-active-text:#3f5a49;
+  --track:#eee7db;
+  --poster-shadow:0 6px 18px rgba(90,72,52,.13);
+  --font-display:"Noto Serif CJK SC","Songti SC","Iowan Old Style",Georgia,serif;
+  --head-weight:600;
+  --greeting-bg:#fffdf8;
+}
+
+/* ============ 预览工具条 ============ */
+.app{
+  position:relative;z-index:1;
+  max-width:1640px;margin:0 auto;
+  padding:18px 24px 30px;
+}
+.preview-bar{
+  display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  padding:12px 16px;margin-bottom:16px;
+  background:rgba(255,255,255,.80);
+  border:1px solid rgba(120,120,140,.16);
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(60,60,90,.07);
+  backdrop-filter:blur(14px);
+  position:sticky;top:12px;z-index:20;
+}
+.preview-brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#232436;letter-spacing:.2px}
+.preview-brand em{font-style:normal;font-size:11px;font-weight:500;color:#8b8fa5;letter-spacing:.4px}
+.preview-group{display:flex;align-items:center;gap:10px}
+.preview-label{font-size:11px;color:#8b8fa5;letter-spacing:.6px;text-transform:uppercase}
+.seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#f1f2f6;border:1px solid #e7e8ee}
+.seg button{
+  display:flex;align-items:center;gap:7px;
+  padding:7px 13px;border-radius:9px;font-size:12.5px;color:#5b5f72;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+  white-space:nowrap;
+}
+.seg button:hover{background:#e9eaf1;color:#2b2c40}
+.seg button.on{background:#fff;color:#1d1f2e;box-shadow:0 2px 8px rgba(40,44,70,.12);font-weight:600}
+.swatch{width:12px;height:12px;border-radius:4px;border:1px solid rgba(0,0,0,.08)}
+.sw-a{background:linear-gradient(135deg,#c9bdff,#9dc4ff)}
+.sw-b{background:linear-gradient(135deg,#1a4dff,#ff5a4f)}
+.sw-c{background:linear-gradient(135deg,#a9c3b1,#d9a488)}
+.preview-hint{margin-left:auto;font-size:11.5px;color:#9a9daf}
+
+/* ============ 应用窗口 ============ */
+.window{
+  background:var(--window-bg);
+  border:var(--window-border);
+  border-radius:var(--window-radius);
+  box-shadow:var(--window-shadow);
+  overflow:hidden;
+  backdrop-filter:var(--blur,blur(0));
+  transition:background .25s ease,box-shadow .25s ease;
+}
+.titlebar{
+  height:42px;display:flex;align-items:center;gap:10px;
+  padding:0 8px 0 18px;
+  background:var(--titlebar-bg);
+  border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--muted);
+}
+.titlebar .dots{display:flex;gap:6px;margin-right:4px}
+.titlebar .dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
+.titlebar .dots i:nth-child(1){background:#f2b8ae}
+.titlebar .dots i:nth-child(2){background:#f4dcae}
+.titlebar .dots i:nth-child(3){background:#c3ddc2}
+.titlebar .app-name{font-weight:600;color:var(--text);letter-spacing:.2px}
+.titlebar .spacer{flex:1}
+.win-btn{
+  width:38px;height:26px;display:grid;place-items:center;border-radius:7px;
+  color:var(--muted);font-size:12px;transition:background .18s ease,color .18s ease;
+}
+.win-btn:hover{background:var(--accent-soft);color:var(--text)}
+
+.shell{display:grid;grid-template-columns:228px minmax(0,1fr)}
+
+/* ============ 侧栏 ============ */
+.sidebar{
+  background:var(--sidebar-bg);
+  border-right:1px solid var(--line);
+  padding:20px 14px 16px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 10px 18px}
+.brand .clap{
+  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;
+  background:var(--accent-soft);
+  border:1px solid var(--card-border);
+}
+.brand b{font-family:var(--font-display);font-size:17px;letter-spacing:.2px;font-weight:var(--head-weight)}
+.brand span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.6px;margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 12px;border-radius:12px;
+  font-size:13.5px;color:var(--text);opacity:.82;
+  transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease,opacity .18s ease;
+  text-align:left;width:100%;
+}
+.nav-item .ico{width:17px;height:17px;flex:none}
+.nav-item:hover{background:var(--card-bg);opacity:1;transform:translateX(2px)}
+.nav-item.on{
+  background:var(--nav-active);color:var(--nav-active-text);
+  opacity:1;font-weight:600;
+  box-shadow:var(--card-shadow);
+}
+.nav-item .badge{
+  margin-left:auto;font-size:10.5px;color:var(--muted);
+  background:var(--accent-soft);border-radius:999px;padding:2px 7px;
+}
+.nav-sep{height:1px;background:var(--line);margin:12px 10px}
+.nav-title{font-size:10.5px;color:var(--muted);letter-spacing:1.2px;padding:0 12px 6px;text-transform:uppercase}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:9px;padding:14px 10px 2px;border-top:1px solid var(--line)}
+.side-foot .row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.side-foot .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.side-foot .dot-live{width:6px;height:6px;border-radius:50%;background:#63b47f;box-shadow:0 0 0 3px rgba(99,180,127,.16)}
+
+/* ============ 内容区 ============ */
+.content{padding:26px 30px 20px;background:var(--window-bg);min-width:0}
+body[data-skin="a"] .content{background:transparent}
+.page-head{display:flex;align-items:flex-end;gap:18px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h1{
+  font-family:var(--font-display);
+  font-size:27px;font-weight:var(--head-weight);letter-spacing:.2px;
+  display:flex;align-items:center;gap:10px;
+}
+.page-head .sub{font-size:12.5px;color:var(--muted);margin-top:6px}
+.page-head .tools{margin-left:auto;display:flex;align-items:center;gap:10px}
+.search{
+  display:flex;align-items:center;gap:9px;
+  height:38px;min-width:320px;padding:0 14px;
+  border-radius:999px;
+  background:var(--card-bg);
+  border:var(--card-border);
+  box-shadow:var(--card-shadow);
+  backdrop-filter:var(--card-blur,blur(0));
+  color:var(--muted);
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease;
+}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search input{border:0;outline:0;background:transparent;font-size:12.5px;color:var(--text);width:100%}
+.search input::placeholder{color:var(--muted)}
+.search .ico{width:15px;height:15px;flex:none;opacity:.8}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  height:38px;padding:0 16px;border-radius:12px;
+  font-size:12.5px;font-weight:600;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{
+  color:#fff;background:linear-gradient(120deg,var(--accent),var(--accent2));
+  box-shadow:0 10px 22px var(--accent-soft);
+}
+body[data-skin="b"] .btn-primary{background:var(--accent);box-shadow:0 8px 18px rgba(26,77,255,.22)}
+body[data-skin="c"] .btn-primary{background:var(--accent);box-shadow:0 8px 18px rgba(111,143,122,.24)}
+.btn-ghost{
+  color:var(--text);background:var(--card-bg);
+  border:var(--card-border);box-shadow:var(--card-shadow);
+}
+.btn .ico{width:15px;height:15px}
+
+/* ============ 通用卡片 ============ */
+.card{
+  background:var(--card-bg);
+  border:var(--card-border);
+  border-radius:var(--radius);
+  box-shadow:var(--card-shadow);
+  backdrop-filter:var(--card-blur,blur(0));
+  padding:16px 18px;
+  transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s ease,border-color .22s ease;
+}
+.card-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.card-head h3{
+  font-family:var(--font-display);
+  font-size:14.5px;font-weight:var(--head-weight);letter-spacing:.2px;
+}
+.card-head .note{margin-left:auto;font-size:11px;color:var(--muted)}
+.head-dot{width:4px;height:16px;border-radius:2px;background:var(--accent)}
+body[data-skin="c"] .head-dot{width:16px;height:1.5px;border-radius:0;background:var(--accent2)}
+body[data-skin="b"] .head-dot{width:26px;height:26px;border-radius:9px;background:var(--accent);box-shadow:inset 0 0 0 6px rgba(255,255,255,.82)}
+.money{font-variant-numeric:tabular-nums}
+
+/* ============ 首页 ============ */
+.home-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;align-items:start}
+.greeting{
+  grid-column:span 12;
+  display:flex;align-items:center;gap:20px;
+  padding:18px 22px;
+  background:var(--greeting-bg);
+  overflow:hidden;position:relative;
+}
+.greeting::after{
+  content:"";position:absolute;right:-40px;top:-70px;width:260px;height:200px;
+  background:radial-gradient(closest-side,var(--accent-soft),transparent);
+  pointer-events:none;
+}
+.greeting h2{
+  font-family:var(--font-display);
+  font-size:21px;font-weight:var(--head-weight);display:flex;align-items:center;gap:8px;
+}
+.greeting p{font-size:12.5px;color:var(--muted);margin-top:5px}
+.greeting .actions{margin-left:auto;display:flex;gap:10px;position:relative;z-index:1}
+.greeting .sun{font-size:18px}
+body[data-skin="b"] .greeting{border-left:6px solid var(--accent)}
+body[data-skin="c"] .greeting{padding:22px 26px}
+
+.stat-row{grid-column:span 12;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.stat-card{
+  position:relative;overflow:hidden;
+  padding:14px 16px 13px;
+  border-radius:var(--radius);
+  background:var(--card-bg);
+  border:var(--card-border);
+  box-shadow:var(--card-shadow);
+  backdrop-filter:var(--card-blur,blur(0));
+  transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s ease;
+}
+.stat-card:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(80,78,150,.16)}
+.stat-top{display:flex;align-items:center;gap:8px}
+.stat-label{font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+.stat-ico{
+  margin-left:auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  font-size:12px;background:var(--tone-soft);color:var(--tone)
+}
+.stat-value{
+  font-family:var(--font-display);
+  font-size:30px;font-weight:var(--head-weight);line-height:1.15;margin-top:8px;
+  color:var(--text);font-variant-numeric:tabular-nums;
+}
+.stat-value small{font-size:12px;font-weight:500;color:var(--muted);margin-left:5px}
+.stat-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:7px}
+.delta{font-size:11px;color:var(--muted)}
+.delta.up{color:#4b9d74}
+.spark{display:flex;align-items:flex-end;gap:2.5px;height:18px}
+.spark i{display:block;width:3.5px;border-radius:2px;background:var(--tone);opacity:.32}
+
+/* A 皮肤统计卡：柔和渐变底 + 高光 */
+body[data-skin="a"] .stat-card{
+  background:
+    radial-gradient(120% 90% at 100% 0%,var(--tone-soft),transparent 62%),
+    var(--card-bg);
+}
+body[data-skin="a"] .stat-card::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.7),rgba(255,255,255,0) 46%);
+}
+body[data-skin="a"] .stat-value{background:linear-gradient(120deg,var(--tone),var(--tone-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* B 皮肤统计卡：纯白 + 大数字 + 顶部强调 */
+body[data-skin="b"] .stat-card{border-radius:var(--radius);padding:18px 20px}
+body[data-skin="b"] .stat-card::before{
+  content:"";position:absolute;left:20px;top:0;width:34px;height:4px;border-radius:0 0 4px 4px;background:var(--tone);
+}
+body[data-skin="b"] .stat-value{font-size:38px;font-weight:800;letter-spacing:-.5px}
+body[data-skin="b"] .stat-ico{background:var(--tone-soft);border-radius:999px}
+body[data-skin="b"] .stat-row{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}
+body[data-skin="b"] .stat-card:first-child{background:linear-gradient(135deg,#1a4dff,#4d7bff);border-color:transparent;color:#fff}
+body[data-skin="b"] .stat-card:first-child .stat-label,
+body[data-skin="b"] .stat-card:first-child small,
+body[data-skin="b"] .stat-card:first-child .delta{color:rgba(255,255,255,.78)}
+body[data-skin="b"] .stat-card:first-child .stat-value{color:#fff}
+body[data-skin="b"] .stat-card:first-child .stat-ico{background:rgba(255,255,255,.18);color:#fff}
+body[data-skin="b"] .stat-card:first-child .spark i{background:#fff;opacity:.55}
+body[data-skin="b"] .stat-card:first-child::before{background:#fff;opacity:.9}
+/* C 皮肤统计卡：极简，数字衬线 */
+body[data-skin="c"] .stat-card{padding:16px 18px;box-shadow:0 6px 18px rgba(92,74,52,.05)}
+body[data-skin="c"] .stat-value{font-family:var(--font-display);font-size:32px;font-weight:600}
+body[data-skin="c"] .stat-ico{background:transparent;color:var(--accent2);font-size:14px}
+body[data-skin="c"] .stat-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(92,74,52,.09)}
+
+body[data-skin="c"] .stat-ico,
+body[data-skin="c"] .kico{display:none}
+
+/* 继续观看 */
+.col-5{grid-column:span 5}
+.col-7{grid-column:span 7}
+.cw-list{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+.cw-item{
+  display:flex;align-items:center;gap:12px;padding:8px;border-radius:var(--radius-sm);
+  transition:background .18s ease,transform .18s ease;
+}
+.cw-item:hover{background:var(--accent-soft);transform:translateX(2px)}
+.cw-thumb{
+  width:42px;height:58px;border-radius:8px;flex:none;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,var(--p1),var(--p2));
+  box-shadow:0 4px 10px rgba(70,70,110,.16);
+  display:grid;place-items:center;
+}
+.cw-thumb span{font-size:9px;color:rgba(255,255,255,.94);font-weight:600;text-align:center;line-height:1.2;padding:0 3px;letter-spacing:.2px}
+.cw-body{min-width:0;flex:1}
+.cw-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw-sub{font-size:11px;color:var(--muted);margin:3px 0 6px}
+.cw-bar{height:4px;border-radius:99px;background:var(--track);overflow:hidden}
+.cw-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+body[data-skin="b"] .cw-bar i{background:var(--accent)}
+body[data-skin="c"] .cw-bar i{background:var(--accent)}
+body[data-skin="c"] .progress-line i{background:var(--accent)}
+.cw-play{
+  width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent);font-size:9px;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.cw-play:hover{background:var(--accent);color:#fff;transform:scale(1.06)}
+
+/* 海报 */
+.poster-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.poster-card{min-width:0;cursor:pointer}
+.poster{
+  position:relative;aspect-ratio:2/3;border-radius:var(--radius-sm);overflow:hidden;
+  background:linear-gradient(155deg,var(--p1),var(--p2));
+  box-shadow:var(--poster-shadow);
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:11px 10px;
+  transition:transform .24s cubic-bezier(.2,.7,.3,1),box-shadow .24s ease;
+}
+.poster::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(90% 60% at 78% 12%,rgba(255,255,255,.42),transparent 60%),
+    linear-gradient(180deg,rgba(20,18,40,0) 32%,rgba(20,18,40,.42) 100%);
+}
+.poster::after{
+  content:"🎬";position:absolute;right:8px;top:7px;font-size:13px;opacity:.5;
+}
+.poster:hover{transform:translateY(-6px) scale(1.015);box-shadow:0 18px 34px rgba(60,58,110,.26)}
+.poster .pt{position:relative;z-index:1;color:#fff;font-size:11.5px;font-weight:700;line-height:1.25;text-shadow:0 1px 6px rgba(20,16,40,.35)}
+.poster .ps{position:relative;z-index:1;color:rgba(255,255,255,.82);font-size:8.5px;margin-top:2px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poster-meta{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
+.poster-meta .pm-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poster-meta .pm-rate{margin-left:auto;color:var(--accent2);font-weight:600;font-size:11px}
+body[data-skin="b"] .poster{border-radius:var(--radius-sm)}
+body[data-skin="c"] .poster{border-radius:10px}
+
+/* 最近观看小海报 */
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.grid-5 .poster .pt{font-size:11.5px}
+
+/* 类型分布 */
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:66px 1fr 32px;align-items:center;gap:10px;font-size:11.5px}
+.bar-row .bl{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .bv{text-align:right;font-weight:600;font-size:11px;font-variant-numeric:tabular-nums}
+.track{display:block;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--chart-c,var(--accent)),var(--chart-c2,var(--accent2)));transition:width .4s ease}
+
+/* ============ 统计页 ============ */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{
+  position:relative;overflow:hidden;padding:15px 17px;
+  background:var(--card-bg);border:var(--card-border);border-radius:var(--radius);
+  box-shadow:var(--card-shadow);backdrop-filter:var(--card-blur,blur(0));
+  transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s ease;
+}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(80,78,150,.14)}
+.kpi .klabel{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.kpi .kval{
+  font-family:var(--font-display);font-size:26px;font-weight:var(--head-weight);
+  margin-top:7px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:5px;
+}
+.kpi .kval small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.kpi .kfoot{font-size:10.5px;color:var(--muted);margin-top:5px}
+.kpi .kdot{width:7px;height:7px;border-radius:50%;background:var(--tone);flex:none}
+.kpi .kico{margin-left:auto;font-size:12px;color:var(--tone)}
+body[data-skin="a"] .kpi{background:radial-gradient(120% 100% at 100% 0%,var(--tone-soft),transparent 65%),var(--card-bg)}
+body[data-skin="b"] .kpi{border-radius:var(--radius);padding:17px 19px}
+body[data-skin="b"] .kpi:first-child{background:linear-gradient(135deg,#1a4dff,#4d7bff);border-color:transparent}
+body[data-skin="b"] .kpi:first-child .klabel,body[data-skin="b"] .kpi:first-child .kfoot,body[data-skin="b"] .kpi:first-child .kval small{color:rgba(255,255,255,.8)}
+body[data-skin="b"] .kpi:first-child .kval{color:#fff}
+body[data-skin="b"] .kpi:first-child .kdot{background:#fff}
+body[data-skin="b"] .kpi .kval{font-size:30px;font-weight:800}
+body[data-skin="c"] .kpi{padding:16px 18px;box-shadow:0 6px 18px rgba(92,74,52,.05)}
+body[data-skin="c"] .kval{font-weight:600}
+.progress-line{height:5px;border-radius:99px;background:var(--track);margin-top:9px;overflow:hidden}
+.progress-line i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+body[data-skin="b"] .progress-line i{background:var(--accent)}
+
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-card{padding:16px 18px 14px}
+.chart-card:hover{transform:translateY(-2px);border-color:var(--accent-soft)}
+.chart-card .bars{gap:7px}
+.chart-card .bar-row{grid-template-columns:74px 1fr 36px}
+.chart-card.type-rank .bar-row{grid-template-columns:104px 1fr 36px}
+.chart-card.type-rank .track{margin-right:2px}
+.chart-card.wide{grid-column:span 2}
+.legend{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:10.5px;color:var(--muted)}
+.legend b{display:inline-flex;align-items:center;gap:5px;font-weight:500}
+.legend i{width:9px;height:9px;border-radius:3px;display:block}
+.dual{display:flex;gap:3px;width:100%;height:14px}
+.dual i{display:block;height:14px;border-radius:99px;flex:none}
+.rank-badge{
+  width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  font-size:9.5px;font-weight:700;background:var(--accent-soft);color:var(--accent);
+}
+.streak{
+  display:flex;align-items:baseline;gap:8px;margin-top:6px;
+}
+.streak b{font-family:var(--font-display);font-size:44px;font-weight:var(--head-weight);line-height:1;color:var(--accent2)}
+.streak span{font-size:12px;color:var(--muted)}
+.streak-sub{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.7}
+
+/* ============ 状态栏 ============ */
+.statusbar{
+  display:flex;align-items:center;gap:14px;
+  padding:9px 22px;border-top:1px solid var(--line);
+  background:var(--statusbar-bg);
+  font-size:11px;color:var(--muted);
+}
+.statusbar .sep{width:1px;height:11px;background:var(--line)}
+.statusbar .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+/* ============ 隐藏视图 ============ */
+.view{display:none}
+.view.on{display:block;animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 皮肤切换时的整体过渡 */
+.window,.card,.stat-card,.kpi,.sidebar,.titlebar,.statusbar{transition:background .28s ease,border-color .28s ease,box-shadow .28s ease,color .2s ease}
+
+/* 自定义滚动条（浅色） */
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-thumb{background:rgba(120,120,140,.22);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-track{background:transparent}
+
+@media (max-width:1280px){
+  .shell{grid-template-columns:200px minmax(0,1fr)}
+  .content{padding:22px 22px 16px}
+  .poster-grid{grid-template-columns:repeat(4,1fr)}
+  .stat-row{grid-template-columns:repeat(5,1fr)}
+}
+</style>
+</head>
+<body data-skin="a" data-view="home">
+
+<!-- 预览工具条 -->
+<div class="app">
+  <div class="preview-bar">
+    <div class="preview-brand">EasyMovie 浅色皮肤预览 <em>STATIC MOCKUP</em></div>
+    <div class="preview-group">
+      <span class="preview-label">风格</span>
+      <div class="seg" id="skinSeg">
+        <button data-skin="a" class="on"><i class="swatch sw-a"></i>A · 玻璃柔光</button>
+        <button data-skin="b"><i class="swatch sw-b"></i>B · Bento 强调</button>
+        <button data-skin="c"><i class="swatch sw-c"></i>C · 暖白极简</button>
+      </div>
+    </div>
+    <div class="preview-group">
+      <span class="preview-label">页面</span>
+      <div class="seg" id="viewSeg">
+        <button data-view="home" class="on">首页</button>
+        <button data-view="stats">统计页</button>
+      </div>
+    </div>
+    <div class="preview-hint">仅设计稿预览 · 不影响 WPF 客户端</div>
+  </div>
+
+  <!-- 应用窗口 -->
+  <div class="window">
+    <div class="titlebar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <span class="app-name">🎬 EasyMovie</span>
+      <span>— 媒体库</span>
+      <div class="spacer"></div>
+      <button class="win-btn" title="最小化">—</button>
+      <button class="win-btn" title="最大化">▢</button>
+      <button class="win-btn" title="关闭">✕</button>
+    </div>
+
+    <div class="shell">
+      <!-- 侧栏 -->
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="clap">🎬</div>
+          <div><b>EasyMovie</b><span>本地电影收藏</span></div>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-item on" data-nav="home">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+            首页
+          </button>
+          <button class="nav-item" data-nav="movies">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7.5 4v16M16.5 4v16M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/></svg>
+            电影库
+            <span class="badge">307</span>
+          </button>
+          <button class="nav-item" data-nav="stats">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M9.3 20V5M14.6 20v-6.5M20 20V8"/><path d="M2.5 20h19"/></svg>
+            统计
+          </button>
+          <button class="nav-item" data-nav="relation">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.6"/><circle cx="18" cy="8" r="2.6"/><circle cx="10" cy="18" r="2.6"/><path d="M8.4 7.6l7.2 .6M7.4 8.9l1.9 6.5M16.8 10.3l-5.4 6"/></svg>
+            关系图
+          </button>
+          <button class="nav-item" data-nav="settings">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M4.8 7.2l1.9 1.1M17.3 15.7l1.9 1.1M4.8 16.8l1.9-1.1M17.3 8.3l1.9-1.1"/></svg>
+            设置
+          </button>
+        </nav>
+
+        <div class="nav-sep"></div>
+        <div class="nav-title">快速筛选</div>
+        <nav class="nav">
+          <button class="nav-item" data-nav="fav">❤️ 我的收藏<span class="badge">64</span></button>
+          <button class="nav-item" data-nav="want">🔖 待看清单<span class="badge">39</span></button>
+          <button class="nav-item" data-nav="unwatched">🎞 未观看<span class="badge">39</span></button>
+        </nav>
+
+        <div class="side-foot">
+          <div class="row"><span class="pill"><i class="dot-live"></i>本地库已连接</span><span>v1.0.0</span></div>
+          <div class="row"><span>最后同步</span><span>今天 09:42</span></div>
+        </div>
+      </aside>
+
+      <!-- 内容 -->
+      <main class="content">
+        <!-- 首页 -->
+        <section class="view on" id="view-home">
+          <div class="page-head">
+            <div>
+              <h1>数据概览</h1>
+              <div class="sub">本地片库 · 307 部电影 · 268 部已看</div>
+            </div>
+            <div class="tools">
+              <label class="search">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+                <input placeholder="搜索片名、导演、演员..." />
+              </label>
+              <button class="btn btn-ghost">＋ 添加电影</button>
+            </div>
+          </div>
+
+          <div class="home-grid">
+            <div class="card greeting">
+              <div>
+                <h2>早上好，影迷 <span class="sun">☀️</span></h2>
+                <p>今天宜观影 🎬 · 已经连续记录 12 天</p>
+              </div>
+              <div class="actions">
+                <button class="btn btn-ghost">📥 导入电影</button>
+                <button class="btn btn-primary">🎲 随机推荐</button>
+              </div>
+            </div>
+
+            <div class="stat-row" id="homeStats"></div>
+
+            <div class="card col-5">
+              <div class="card-head"><span class="head-dot"></span><h3>继续观看</h3><span class="note">3 部未看完</span></div>
+              <div class="cw-list" id="continueList"></div>
+            </div>
+
+            <div class="card col-7">
+              <div class="card-head"><span class="head-dot"></span><h3>最近添加</h3><span class="note">本周 +6 部</span></div>
+              <div class="poster-grid" id="recentAdded"></div>
+            </div>
+
+            <div class="card col-5">
+              <div class="card-head"><span class="head-dot"></span><h3>类型分布</h3><span class="note">按片库统计</span></div>
+              <div class="bars" id="homeGenres"></div>
+            </div>
+
+            <div class="card col-7">
+              <div class="card-head"><span class="head-dot"></span><h3>最近观看</h3><span class="note">最近 7 天</span></div>
+              <div class="grid-5" id="recentWatched"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 统计页 -->
+        <section class="view" id="view-stats">
+          <div class="page-head">
+            <div>
+              <h1>统计面板</h1>
+              <div class="sub">基于本地片库 · 更新于 2026-12-15 09:42</div>
+            </div>
+            <div class="tools">
+              <label class="search">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+                <input placeholder="搜索片名、导演、演员..." />
+              </label>
+              <button class="btn btn-ghost">↻ 刷新</button>
+            </div>
+          </div>
+
+          <div class="stats-grid" id="statsCards"></div>
+
+          <div class="chart-grid" id="chartGrid"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="statusbar">
+      <span>就绪</span><span class="sep"></span>
+      <span>共 307 部影片 · 268 部已看</span><span class="sep"></span>
+      <span>海报缓存 307 张</span>
+      <div class="right"><span>数据源：豆瓣 / TMDB / OMDb</span><span class="sep"></span><span>EasyMovie 1.0.0</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 调色 ---------- */
+const TONES = {
+  purple:{c:"#7c5cff",c2:"#b18cff",soft:"rgba(124,92,255,.14)"},
+  blue:{c:"#3f7cff",c2:"#7db2ff",soft:"rgba(63,124,255,.14)"},
+  teal:{c:"#17a8a0",c2:"#63d6c8",soft:"rgba(23,168,160,.14)"},
+  pink:{c:"#e0609a",c2:"#ff9dc0",soft:"rgba(224,96,154,.14)"},
+  amber:{c:"#e39a2d",c2:"#ffc771",soft:"rgba(227,154,45,.15)"},
+  sage:{c:"#6f8f7a",c2:"#a7c3ae",soft:"rgba(111,143,122,.15)"},
+  clay:{c:"#c0785a",c2:"#e0a98c",soft:"rgba(192,120,90,.15)"},
+  ink:{c:"#3c4a6b",c2:"#7c8bb0",soft:"rgba(60,74,107,.12)"},
+  coral:{c:"#ff5a4f",c2:"#ff9d92",soft:"rgba(255,90,79,.12)"}
+};
+
+/* 不同皮肤使用不同的强调色序列：A 多色柔光 / B 电光蓝+珊瑚 / C 鼠尾草+陶土 */
+function toneKey(original, index){
+  const skin = document.body.dataset.skin;
+  if (skin === "b") return index % 2 === 0 ? "blue" : "coral";
+  if (skin === "c") return index % 2 === 0 ? "sage" : "clay";
+  return original;
+}
+
+/* ---------- 首页统计卡 ---------- */
+const HOME_STATS = [
+  {label:"电影总数",value:"307",unit:"部",delta:"↑ 较上月 +12",tone:"purple",spark:[8,11,9,14,12,17]},
+  {label:"本月观影",value:"12",unit:"部",delta:"↑ 较上月 +3",tone:"blue",spark:[5,7,6,9,11,12]},
+  {label:"观影时长",value:"486",unit:"小时",delta:"日均 1.6 小时",tone:"teal",spark:[9,10,12,11,15,16]},
+  {label:"平均评分",value:"8.4",unit:"分",delta:"↑ 高于上月 0.2",tone:"pink",spark:[6,8,7,10,9,12]},
+  {label:"我的收藏",value:"64",unit:"部",delta:"今年新增 18 部",tone:"amber",spark:[4,6,7,9,10,14]}
+];
+
+/* ---------- 统计页 KPI ---------- */
+const STAT_CARDS = [
+  {label:"总电影",value:"307",unit:"部",foot:"片库总条目",tone:"purple",bar:100},
+  {label:"已看",value:"268",unit:"部",foot:"占总片库 87%",tone:"sage",bar:87},
+  {label:"想看",value:"39",unit:"部",foot:"待看清单",tone:"amber",bar:13},
+  {label:"平均评分",value:"8.4",unit:"分",foot:"共 268 部已评分",tone:"pink",bar:84},
+  {label:"收藏",value:"64",unit:"部",foot:"含 12 部 4K 修复",tone:"clay",bar:21},
+  {label:"总观影时长",value:"486",unit:"小时 32 分",foot:"约 20.3 天",tone:"teal",bar:72},
+  {label:"观影完成率",value:"87%",unit:"",foot:"已看 / 总片库",tone:"blue",bar:87},
+  {label:"今年观影",value:"96",unit:"部",foot:"2026 年新增记录",tone:"ink",bar:31}
+];
+
+/* ---------- 海报数据 ---------- */
+const POSTERS = {
+  recent:[
+    {t:"破墓",s:"Exhuma",p1:"#3a3550",p2:"#8f7a6a",r:"7.8",y:"2024",c:"韩国"},
+    {t:"周处除三害",s:"The Pig, the Snake…",p1:"#48252c",p2:"#b3654e",r:"8.1",y:"2023",c:"中国"},
+    {t:"沙丘：第二部",s:"Dune: Part Two",p1:"#7a5a35",p2:"#d9b47c",r:"8.6",y:"2024",c:"美国"},
+    {t:"奥本海默",s:"Oppenheimer",p1:"#2f3a48",p2:"#7d8a9c",r:"8.9",y:"2023",c:"美国"},
+    {t:"坠落的审判",s:"Anatomy of a Fall",p1:"#5c3a2f",p2:"#c08a62",r:"8.5",y:"2023",c:"法国"},
+    {t:"怪物",s:"Monster",p1:"#33474a",p2:"#86a89c",r:"8.2",y:"2023",c:"日本"}
+  ],
+  watched:[
+    {t:"年会不能停",s:"2023",p1:"#7a3a35",p2:"#d08a63",r:"7.9",y:"2023",c:"中国"},
+    {t:"芭比",s:"Barbie",p1:"#b04a72",p2:"#f2a7c0",r:"7.6",y:"2023",c:"美国"},
+    {t:"可怜的东西",s:"Poor Things",p1:"#41526b",p2:"#9bb0c9",r:"8.0",y:"2023",c:"美国"},
+    {t:"首尔之春",s:"12.12: The Day",p1:"#3d3f52",p2:"#8b8fa8",r:"8.3",y:"2023",c:"韩国"},
+    {t:"哥斯拉-1.0",s:"Godzilla Minus One",p1:"#2f3a38",p2:"#7f9a8f",r:"8.1",y:"2023",c:"日本"}
+  ]
+};
+
+const CONTINUE = [
+  {t:"沙丘：第二部",seen:"已看 1 小时 12 分 / 2 小时 46 分",pct:42,p1:"#8a6838",p2:"#d9b47c"},
+  {t:"繁花",seen:"第 18 集 · 已看 29 分 / 45 分",pct:68,p1:"#5a2f3a",p2:"#b9767e"},
+  {t:"破墓",seen:"已看 34 分 / 2 小时 14 分",pct:25,p1:"#3a3550",p2:"#8f7a6a"}
+];
+
+/* ---------- 图表数据 ---------- */
+const CHARTS = [
+  {title:"评分分布",note:"共 268 部已评分",tone:"purple",type:"bars",data:[
+    {l:"9.0 - 10",v:38,m:80},{l:"8.0 - 8.9",v:96,m:80},{l:"7.0 - 7.9",v:72,m:80},
+    {l:"6.0 - 6.9",v:41,m:80},{l:"5.0 - 5.9",v:15,m:80},{l:"5 分以下",v:6,m:80}
+  ]},
+  {title:"年度趋势",note:"新增 / 已看",tone:"sage",type:"dual",data:[
+    {l:"2026",a:96,b:84,max:110},{l:"2025",a:78,b:71,max:110},{l:"2024",a:63,b:58,max:110},
+    {l:"2023",a:41,b:38,max:110},{l:"2022",a:29,b:17,max:110}
+  ]},
+  {title:"今年月度观影趋势",note:"2026 年",tone:"teal",type:"bars",data:[
+    {l:"1 月",v:8,m:18},{l:"2 月",v:11,m:18},{l:"3 月",v:14,m:18},{l:"4 月",v:9,m:18},
+    {l:"5 月",v:12,m:18},{l:"6 月",v:16,m:18},{l:"7 月",v:15,m:18},{l:"8 月",v:11,m:18}
+  ]},
+  {title:"国家 / 地区分布",note:"Top 6",tone:"amber",type:"bars",data:[
+    {l:"中国",v:118,m:118},{l:"美国",v:76,m:118},{l:"日本",v:41,m:118},
+    {l:"韩国",v:33,m:118},{l:"法国",v:21,m:118},{l:"英国",v:18,m:118}
+  ]},
+  {title:"导演排行 Top 10",note:"按片库作品数",tone:"pink",type:"rank",data:[
+    {l:"克里斯托弗·诺兰",v:9,m:9},{l:"丹尼斯·维伦纽瓦",v:7,m:9},{l:"是枝裕和",v:6,m:9},
+    {l:"张艺谋",v:5,m:9},{l:"奉俊昊",v:5,m:9},{l:"王家卫",v:4,m:9}
+  ]},
+  {title:"演员排行 Top 10",note:"按片库作品数",tone:"clay",type:"rank",data:[
+    {l:"梁朝伟",v:11,m:11},{l:"蒂莫西·柴勒梅德",v:8,m:11},{l:"周冬雨",v:7,m:11},
+    {l:"宋康昊",v:6,m:11},{l:"汤姆·哈迪",v:6,m:11},{l:"张震",v:5,m:11}
+  ]},
+  {title:"类型分布",note:"一部影片可多类型",tone:"blue",type:"bars",data:[
+    {l:"剧情",v:128,m:128},{l:"科幻",v:64,m:128},{l:"犯罪",v:48,m:128},
+    {l:"动作",v:42,m:128},{l:"悬疑",v:36,m:128},{l:"动画",v:25,m:128}
+  ]},
+  {title:"最活跃星期",note:"按观影记录",tone:"ink",type:"bars",data:[
+    {l:"周一",v:18,m:62},{l:"周二",v:15,m:62},{l:"周三",v:31,m:62},{l:"周四",v:26,m:62},
+    {l:"周五",v:48,m:62},{l:"周六",v:62,m:62},{l:"周日",v:55,m:62}
+  ]}
+];
+
+const HOME_GENRES = [
+  {l:"剧情",v:128,m:128},{l:"科幻",v:64,m:128},{l:"犯罪",v:48,m:128},
+  {l:"动作",v:42,m:128},{l:"悬疑",v:36,m:128},{l:"动画",v:25,m:128}
+];
+
+/* ---------- 渲染 ---------- */
+const el = (html) => {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+};
+
+function renderHomeStats(){
+  const wrap = document.getElementById("homeStats");
+  wrap.innerHTML = "";
+  HOME_STATS.forEach((s, i) => {
+    const tone = TONES[toneKey(s.tone, i)];
+    const card = el(`
+      <article class="stat-card" style="--tone:${tone.c};--tone-2:${tone.c2};--tone-soft:${tone.soft}">
+        <div class="stat-top"><span class="stat-label">${s.label}</span><span class="stat-ico">◆</span></div>
+        <div class="stat-value">${s.value}<small>${s.unit}</small></div>
+        <div class="stat-foot">
+          <span class="delta ${s.delta.startsWith("↑") ? "up" : ""}">${s.delta}</span>
+          <span class="spark">${s.spark.map(h => `<i style="height:${h}px"></i>`).join("")}</span>
+        </div>
+      </article>`);
+    wrap.appendChild(card);
+  });
+}
+
+function renderStatsCards(){
+  const wrap = document.getElementById("statsCards");
+  wrap.innerHTML = "";
+  STAT_CARDS.forEach((s, i) => {
+    const tone = TONES[toneKey(s.tone, i)];
+    wrap.appendChild(el(`
+      <article class="kpi" style="--tone:${tone.c};--tone-2:${tone.c2};--tone-soft:${tone.soft}">
+        <div class="klabel"><i class="kdot"></i>${s.label}<span class="kico">◆</span></div>
+        <div class="kval">${s.value}${s.unit ? `<small>${s.unit}</small>` : ""}</div>
+        <div class="kfoot">${s.foot}</div>
+        <div class="progress-line"><i style="width:${s.bar}%"></i></div>
+      </article>`));
+  });
+}
+
+function renderPosters(target, list){
+  const wrap = document.getElementById(target);
+  wrap.innerHTML = "";
+  list.forEach((p) => {
+    wrap.appendChild(el(`
+      <article class="poster-card">
+        <div class="poster" style="--p1:${p.p1};--p2:${p.p2}">
+          <span class="pt">${p.t}</span>
+          <span class="ps">${p.s}</span>
+        </div>
+        <div class="poster-meta"><span class="pm-name">${p.y} · ${p.c}</span><span class="pm-rate">★ ${p.r}</span></div>
+      </article>`));
+  });
+}
+
+function renderContinue(){
+  const wrap = document.getElementById("continueList");
+  wrap.innerHTML = "";
+  CONTINUE.forEach((c) => {
+    wrap.appendChild(el(`
+      <div class="cw-item">
+        <div class="cw-thumb" style="--p1:${c.p1};--p2:${c.p2}"><span>${c.t.slice(0,2)}</span></div>
+        <div class="cw-body">
+          <div class="cw-title">${c.t}</div>
+          <div class="cw-sub">${c.seen}</div>
+          <div class="cw-bar"><i style="width:${c.pct}%"></i></div>
+        </div>
+        <button class="cw-play" title="继续播放">▶</button>
+      </div>`));
+  });
+}
+
+function barRows(list, tone){
+  const t = TONES[tone];
+  return list.map(d => `
+    <div class="bar-row">
+      <span class="bl">${d.l}</span>
+      <span class="track" style="--chart-c:${t.c};--chart-c2:${t.c2}"><i style="width:${Math.round(d.v / d.m * 100)}%"></i></span>
+      <span class="bv">${d.v}</span>
+    </div>`).join("");
+}
+
+function renderHomeGenres(){
+  const skin = document.body.dataset.skin;
+  const tone = skin === "b" ? "blue" : skin === "c" ? "sage" : "purple";
+  document.getElementById("homeGenres").innerHTML = barRows(HOME_GENRES, tone);
+}
+
+function renderCharts(){
+  const grid = document.getElementById("chartGrid");
+  grid.innerHTML = "";
+  CHARTS.forEach((c, i) => {
+    const key = toneKey(c.tone, i);
+    const t = TONES[key];
+    const dualA = TONES[toneKey("purple", 0)].c;
+    const dualB = TONES[toneKey("sage", 1)].c;
+    let body = "";
+    if (c.type === "bars" || c.type === "rank"){
+      body = barRows(c.data, key);
+    } else {
+      body = c.data.map(d => `
+        <div class="bar-row">
+          <span class="bl">${d.l}</span>
+          <span class="track" style="height:14px">
+            <span class="dual">
+              <i style="width:${(d.a / d.max * 100).toFixed(1)}%;background:${dualA}"></i>
+              <i style="width:${(d.b / d.max * 100).toFixed(1)}%;background:${dualB}"></i>
+            </span>
+          </span>
+          <span class="bv">${d.a}</span>
+        </div>`).join("");
+    }
+    const legend = c.type === "dual"
+      ? `<div class="legend"><b><i style="background:${dualA}"></i>新增</b><b><i style="background:${dualB}"></i>已看</b></div>`
+      : "";
+    grid.appendChild(el(`
+      <section class="card chart-card type-${c.type}" style="--chart:${t.c}">
+        <div class="card-head">
+          <span class="head-dot" style="background:${t.c}"></span>
+          <h3>${c.title}</h3>
+          <span class="note">${c.note}</span>
+        </div>
+        <div class="bars">${body}</div>
+        ${legend}
+      </section>`));
+  });
+}
+
+/* ---------- 皮肤 / 视图切换 ---------- */
+const skinBtns = [...document.querySelectorAll("#skinSeg button")];
+const viewBtns = [...document.querySelectorAll("#viewSeg button")];
+const navBtns = [...document.querySelectorAll(".nav-item")];
+
+function setSkin(skin){
+  if (!["a","b","c"].includes(skin)) skin = "a";
+  document.body.dataset.skin = skin;
+  skinBtns.forEach(b => b.classList.toggle("on", b.dataset.skin === skin));
+  const url = new URL(location.href);
+  url.searchParams.set("skin", skin);
+  history.replaceState(null, "", url);
+  renderAll();
+}
+
+function setView(view){
+  if (!["home","stats"].includes(view)) view = "home";
+  document.body.dataset.view = view;
+  viewBtns.forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  document.getElementById("view-home").classList.toggle("on", view === "home");
+  document.getElementById("view-stats").classList.toggle("on", view === "stats");
+  navBtns.forEach(b => b.classList.toggle("on", b.dataset.nav === view));
+  const url = new URL(location.href);
+  url.searchParams.set("view", view);
+  history.replaceState(null, "", url);
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+skinBtns.forEach(b => b.addEventListener("click", () => setSkin(b.dataset.skin)));
+viewBtns.forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+navBtns.forEach(b => b.addEventListener("click", () => {
+  if (["home","stats"].includes(b.dataset.nav)) setView(b.dataset.nav);
+}));
+document.querySelectorAll('.nav-item').forEach(b => {
+  if (!["home","stats"].includes(b.dataset.nav)) b.title = "静态预览未包含该页面";
+});
+
+/* ---------- 初始化 ---------- */
+function renderAll(){
+  renderHomeStats();
+  renderStatsCards();
+  renderPosters("recentAdded", POSTERS.recent);
+  renderPosters("recentWatched", POSTERS.watched);
+  renderContinue();
+  renderHomeGenres();
+  renderCharts();
+}
+
+const params = new URLSearchParams(location.search);
+setSkin(params.get("skin"));
+setView(params.get("view"));
+</script>
+</body>
+</html>
