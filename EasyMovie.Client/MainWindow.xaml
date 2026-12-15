@@ -56,9 +56,7 @@
                 <!-- 皮肤强调条：B 为 4px 主色实条，A/C 为透明（不动布局高度） -->
                 <Border Height="4" VerticalAlignment="Top" IsHitTestVisible="False"
                         Background="{DynamicResource Skin.TopAccentBrush}" />
-                <TextBlock Text="🎬 EasyMovie" FontSize="12"
-                           Foreground="{DynamicResource Skin.TitleBarTextBrush}"
-                           VerticalAlignment="Center" Margin="8,0,0,0" />
+                <!-- 左上角不再显示应用图标/名称（品牌只保留在侧栏 Logo 区） -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button Content="&#xE921;" Style="{StaticResource MaterialDesignFlatButton}"
