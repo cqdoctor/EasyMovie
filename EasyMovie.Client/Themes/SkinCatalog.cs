@@ -74,6 +74,16 @@ public sealed class SkinDescriptor : INotifyPropertyChanged
     /// <summary>条形图轨道色。</summary>
     public Color Track { get; init; }
 
+    /// <summary>列表行三态底色：常态 / 悬停 / 选中。A 行透明、B 纯白、C 暖白，悬停与选中用主色微透。</summary>
+    public Color RowBackground { get; init; }
+    public Color RowHover { get; init; }
+    public Color RowSelected { get; init; }
+
+    /// <summary>滚动条胶囊 thumb 的常态/悬停色（半透明主色），以及滚动条宽度（9px 胶囊）。</summary>
+    public Color ScrollBarThumb { get; init; }
+    public Color ScrollBarThumbHover { get; init; }
+    public double ScrollBarWidth { get; init; } = 9;
+
     /// <summary>MaterialDesign 主次色（按钮/进度条等原生控件的取色来源）。</summary>
     public PrimaryColor Primary { get; init; }
     public SecondaryColor Secondary { get; init; }
@@ -106,6 +116,13 @@ public sealed class SkinDescriptor : INotifyPropertyChanged
     public Brush TitleBarTextBrush => Frozen(TitleBarForeground);
     public Brush StatusBarBrush => Frozen(StatusBarBackground);
     public Brush TrackBrush => Frozen(Track);
+
+    public Brush RowBackgroundBrush => Frozen(RowBackground);
+    public Brush RowHoverBrush => Frozen(RowHover);
+    public Brush RowSelectedBrush => Frozen(RowSelected);
+
+    public Brush ScrollBarThumbBrush => Frozen(ScrollBarThumb);
+    public Brush ScrollBarThumbHoverBrush => Frozen(ScrollBarThumbHover);
 
     /// <summary>标题栏顶部强调条；A/C 透明（用透明刷而不是改布局高度）。</summary>
     public Brush TopAccentBrush => Frozen(AccentTopBar ? Accent : Colors.Transparent);
@@ -236,6 +253,14 @@ public static class SkinCatalog
             ShadowDepth = 4,
             ContentPadding = 24,
             Track = Argb(0x21, 0x6C, 0x5C, 0xE7),
+            // 行：透明底 + 紫 8% 悬停 / 紫 15% 选中
+            RowBackground = Argb(0x00, 0xFF, 0xFF, 0xFF),
+            RowHover = Argb(0x14, 0x6C, 0x5C, 0xE7),
+            RowSelected = Argb(0x26, 0x6C, 0x5C, 0xE7),
+            // 滚动条：主色半透明胶囊
+            ScrollBarThumb = Argb(0x73, 0x6C, 0x5C, 0xE7),
+            ScrollBarThumbHover = Argb(0xB3, 0x6C, 0x5C, 0xE7),
+            ScrollBarWidth = 9,
             Primary = PrimaryColor.DeepPurple,
             Secondary = SecondaryColor.Blue,
         },
@@ -270,6 +295,14 @@ public static class SkinCatalog
             AccentTopBar = true,
             ContentPadding = 22,
             Track = Rgb(0xED, 0xEF, 0xF5),
+            // 行：纯白 + 蓝 10% 悬停 / 蓝 20% 选中
+            RowBackground = Rgb(0xFF, 0xFF, 0xFF),
+            RowHover = Argb(0x1A, 0x1F, 0x6B, 0xFF),
+            RowSelected = Argb(0x33, 0x1F, 0x6B, 0xFF),
+            // 滚动条：主色半透明胶囊
+            ScrollBarThumb = Argb(0x73, 0x1F, 0x6B, 0xFF),
+            ScrollBarThumbHover = Argb(0xB3, 0x1F, 0x6B, 0xFF),
+            ScrollBarWidth = 9,
             Primary = PrimaryColor.Blue,
             Secondary = SecondaryColor.DeepOrange,
         },
@@ -303,6 +336,14 @@ public static class SkinCatalog
             ShadowDepth = 0,
             ContentPadding = 30,
             Track = Rgb(0xE4, 0xDB, 0xCE),
+            // 行：暖白 + 鼠尾草 12% 悬停 / 20% 选中
+            RowBackground = Rgb(0xFF, 0xFD, 0xF8),
+            RowHover = Argb(0x1F, 0x6F, 0x80, 0x65),
+            RowSelected = Argb(0x33, 0x6F, 0x80, 0x65),
+            // 滚动条：主色半透明胶囊
+            ScrollBarThumb = Argb(0x73, 0x6F, 0x80, 0x65),
+            ScrollBarThumbHover = Argb(0xB3, 0x6F, 0x80, 0x65),
+            ScrollBarWidth = 9,
             Primary = PrimaryColor.Green,
             Secondary = SecondaryColor.DeepOrange,
         },

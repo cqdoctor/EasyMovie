@@ -89,7 +89,7 @@
                                 <TextBox x:Name="TmdbKeyBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_TmdbHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
                                 <Button x:Name="TmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="TmdbHelp_Click" ToolTip="{DynamicResource Settings_TmdbHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border x:Name="TmdbHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                            <Border x:Name="TmdbHelpPanel" Background="{DynamicResource Skin.RowHoverBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
                                     <Run Text="{DynamicResource Settings_TmdbHelpTitle}" FontWeight="Bold"/><LineBreak/>
                                     <Run Text="{DynamicResource Settings_TmdbHelp1}"/><LineBreak/>
@@ -113,7 +113,7 @@
                                 <TextBox x:Name="DoubanCookieBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_CookieHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
                                 <Button x:Name="DoubanHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="DoubanHelp_Click" ToolTip="{DynamicResource Settings_DoubanHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border x:Name="DoubanHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                            <Border x:Name="DoubanHelpPanel" Background="{DynamicResource Skin.RowHoverBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Visible">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
                                         <Run Text="{DynamicResource Settings_DoubanHelpTitle}" FontWeight="Bold"/><LineBreak/>
@@ -141,7 +141,7 @@
                                 <TextBox x:Name="OmdbKeyBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_OmdbHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
                                 <Button x:Name="OmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="OmdbHelp_Click" ToolTip="{DynamicResource Settings_OmdbHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border x:Name="OmdbHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                            <Border x:Name="OmdbHelpPanel" Background="{DynamicResource Skin.RowHoverBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
                                     <Run Text="{DynamicResource Settings_OmdbHelpTitle}" FontWeight="Bold"/><LineBreak/>
                                     <Run Text="{DynamicResource Settings_OmdbHelp1}"/><LineBreak/>
@@ -291,6 +291,14 @@
                                  ScrollViewer.CanContentScroll="False"
                                  PreviewMouseWheel="BackupHistoryList_PreviewMouseWheel"
                                  materialDesign:ListBoxItemAssist.ShowSelection="False" Margin="0,0,0,0">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource MaterialDesignListBoxItem}">
+                                    <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
+                                    <Setter Property="materialDesign:ListBoxItemAssist.HoverBackground" Value="{DynamicResource Skin.RowHoverBrush}" />
+                                    <Setter Property="materialDesign:ListBoxItemAssist.SelectedFocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                                    <Setter Property="materialDesign:ListBoxItemAssist.SelectedUnfocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,2">

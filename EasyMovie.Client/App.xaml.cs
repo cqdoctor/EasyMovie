@@ -426,6 +426,20 @@ public partial class App : Application
             res["Skin.StatValueFontSize"] = skin.StatValueFontSize;
             res["Skin.ContentPadding"] = new Thickness(skin.ContentPadding);
 
+            // 列表行三态与滚动条：列表/卡片/弹窗的行容器只引用这些令牌，
+            // 换肤时无需逐个控件改色。
+            res["Skin.RowBackgroundBrush"] = skin.RowBackgroundBrush;
+            res["Skin.RowHoverBrush"] = skin.RowHoverBrush;
+            res["Skin.RowSelectedBrush"] = skin.RowSelectedBrush;
+            res["Skin.ScrollBarThumbBrush"] = skin.ScrollBarThumbBrush;
+            res["Skin.ScrollBarThumbHoverBrush"] = skin.ScrollBarThumbHoverBrush;
+            res["Skin.ScrollBarWidth"] = skin.ScrollBarWidth;
+
+            // 同步 MDIX 滚动条刷子：MDIX 的最小化滚动条模板从这两个键取色，
+            // 不覆盖的话换肤后滚动条仍是默认灰。
+            res["MaterialDesign.Brush.ScrollBar.Foreground"] = skin.ScrollBarThumbBrush;
+            res["MaterialDesign.Brush.ScrollBar.ActiveBackground"] = skin.ScrollBarThumbHoverBrush;
+
             // 切换 MaterialDesign 主色调（BundledTheme 属性赋值会重新生成主色系刷子）
             if (Current.Resources.MergedDictionaries.Count > 0 &&
                 Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)

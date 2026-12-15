@@ -21,7 +21,16 @@
                  TextChanged="SearchBox_TextChanged" Margin="0,0,0,12" />
 
         <ListBox x:Name="MovieListBox" Grid.Row="1"
-                 SelectionMode="Multiple" />
+                 SelectionMode="Multiple">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource MaterialDesignListBoxItem}">
+                    <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
+                    <Setter Property="materialDesign:ListBoxItemAssist.HoverBackground" Value="{DynamicResource Skin.RowHoverBrush}" />
+                    <Setter Property="materialDesign:ListBoxItemAssist.SelectedFocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                    <Setter Property="materialDesign:ListBoxItemAssist.SelectedUnfocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="{DynamicResource Msg_Cancel}" Style="{StaticResource MaterialDesignOutlinedButton}"

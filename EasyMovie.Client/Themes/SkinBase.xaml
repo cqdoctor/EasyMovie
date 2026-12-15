@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
                     xmlns:controls="clr-namespace:EasyMovie.Client.Controls">
 
     <!-- ============================================ -->
@@ -17,16 +18,25 @@
         <Setter Property="ValueFontSize" Value="{DynamicResource Skin.StatValueFontSize}" />
     </Style>
 
-    <!-- 滚动条：继承 MaterialDesign 原生模板，仅调窄宽度 -->
-    <Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}">
-        <Setter Property="Width" Value="10" />
-        <Setter Property="MinWidth" Value="10" />
+    <!-- 滚动条：继承 MDIX Minimal 模板（透明轨道、无箭头），再收窄成 9px 胶囊。
+         宽度/胶囊圆角/thumb 尺寸全部走皮肤令牌；颜色令牌由 App.LoadSkin 写入，
+         同时覆盖 MDIX 的 ScrollBar.Foreground / ActiveBackground，换肤后不再残留默认灰。 -->
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource MaterialDesignScrollBarMinimal}">
+        <Setter Property="Width" Value="{DynamicResource Skin.ScrollBarWidth}" />
+        <Setter Property="MinWidth" Value="{DynamicResource Skin.ScrollBarWidth}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Skin.ScrollBarThumbBrush}" />
+        <Setter Property="materialDesign:ScrollBarAssist.ButtonsVisibility" Value="Collapsed" />
+        <Setter Property="materialDesign:ScrollBarAssist.ThumbWidth" Value="{DynamicResource Skin.ScrollBarWidth}" />
+        <Setter Property="materialDesign:ScrollBarAssist.ThumbCornerRadius" Value="4.5" />
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
-                <Setter Property="Height" Value="10" />
-                <Setter Property="MinHeight" Value="10" />
+                <Setter Property="Height" Value="{DynamicResource Skin.ScrollBarWidth}" />
+                <Setter Property="MinHeight" Value="{DynamicResource Skin.ScrollBarWidth}" />
                 <Setter Property="Width" Value="Auto" />
                 <Setter Property="MinWidth" Value="0" />
+                <Setter Property="materialDesign:ScrollBarAssist.ThumbHeight" Value="{DynamicResource Skin.ScrollBarWidth}" />
             </Trigger>
         </Style.Triggers>
     </Style>

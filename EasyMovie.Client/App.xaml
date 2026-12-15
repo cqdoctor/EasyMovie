@@ -48,6 +48,14 @@
             <SolidColorBrush x:Key="Skin.HeroSubForegroundBrush" Color="#7B7F98" />
             <SolidColorBrush x:Key="Skin.ValueBrush" Color="#6C5CE7" />
             <SolidColorBrush x:Key="Skin.TrackBrush" Color="#216C5CE7" />
+            <!-- 列表行三态（默认 = A 玻璃柔光：透明行 / 紫 8% 悬停 / 紫 15% 选中） -->
+            <SolidColorBrush x:Key="Skin.RowBackgroundBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="Skin.RowHoverBrush" Color="#146C5CE7" />
+            <SolidColorBrush x:Key="Skin.RowSelectedBrush" Color="#266C5CE7" />
+            <!-- 滚动条：9px 胶囊 thumb（默认 = A 主色半透明） -->
+            <SolidColorBrush x:Key="Skin.ScrollBarThumbBrush" Color="#736C5CE7" />
+            <SolidColorBrush x:Key="Skin.ScrollBarThumbHoverBrush" Color="#B36C5CE7" />
+            <sys:Double x:Key="Skin.ScrollBarWidth">9</sys:Double>
             <FontFamily x:Key="Skin.DisplayFontFamily">Segoe UI, Microsoft YaHei UI, PingFang SC</FontFamily>
             <sys:Double x:Key="Skin.StatValueFontSize">26</sys:Double>
             <Thickness x:Key="Skin.ContentPadding">24</Thickness>
