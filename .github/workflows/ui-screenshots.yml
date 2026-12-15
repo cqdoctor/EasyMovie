@@ -1,0 +1,120 @@
+name: UI Screenshots
+
+# 用途：在 Windows runner 上真实启动 EasyMovie 客户端，用 --screenshot 模式
+# 生成三套皮肤（A/B/C）× 主界面/影片列表/设置页的界面截图，并上传 artifact。
+# 只监听本分支的 push：workflow_dispatch 必须存在于默认分支才可手动触发，
+# 因此这里以 push 作为唯一可靠的触发方式。
+on:
+  push:
+    branches:
+      - trae/ui-screenshots
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore EasyMovie.Client/EasyMovie.Client.csproj
+
+      - name: Build
+        run: dotnet build EasyMovie.Client/EasyMovie.Client.csproj -c Debug --no-restore -p:BuildInParallel=false
+
+      - name: Capture three skins
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $PWD 'EasyMovie.Client\bin\Debug\net10.0-windows\EasyMovie.Client.exe'
+          if (-not (Test-Path $exe)) { throw "未找到客户端可执行文件: $exe" }
+
+          $shotDir = Join-Path $PWD 'screenshots'
+          New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
+
+          $failed = @()
+          foreach ($skin in @('A', 'B', 'C')) {
+            foreach ($view in @('home', 'movies', 'settings')) {
+              $out = Join-Path $shotDir "$skin-$view.png"
+              if (Test-Path $out) { Remove-Item $out -Force }
+
+              Write-Host "===== capture skin=$skin view=$view ====="
+              # --seed-demo：首次运行时写入演示影片，保证列表有真实行、行色与滚动条可见。
+              $argumentList = @(
+                '--screenshot'
+                "--skin=$skin"
+                "--view=$view"
+                "--out=$out"
+                '--seed-demo'
+              )
+
+              $proc = Start-Process -FilePath $exe -ArgumentList $argumentList -PassThru
+              if (-not $proc.WaitForExit(180000)) {
+                $proc.Kill()
+                Write-Host "!! 超时(180s): $skin-$view"
+                $failed += "$skin-$view(timeout)"
+                continue
+              }
+              if ($proc.ExitCode -ne 0) {
+                Write-Host "!! 退出码 $($proc.ExitCode): $skin-$view"
+                $failed += "$skin-$view(exit $($proc.ExitCode))"
+              }
+              elseif (-not (Test-Path $out)) {
+                Write-Host "!! 未生成文件: $out"
+                $failed += "$skin-$view(no-file)"
+              }
+              elseif ((Get-Item $out).Length -lt 10000) {
+                # 纯色/黑屏 PNG 的压缩体积通常只有几 KB，这里兜底判定为渲染失败。
+                Write-Host "!! 文件过小，疑似黑屏: $out"
+                $failed += "$skin-$view(blank)"
+              }
+
+              # 截图进程理论上自行退出；异常时清理残留，避免后续实例被单实例互斥体挡回。
+              Get-Process -Name 'EasyMovie.Client' -ErrorAction SilentlyContinue |
+                Stop-Process -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+          Write-Host '===== output files ====='
+          Get-ChildItem $shotDir -File | ForEach-Object {
+            Write-Host ("{0}  {1} bytes" -f $_.Name, $_.Length)
+          }
+
+          if ($failed.Count -gt 0) {
+            throw "截图失败: $($failed -join ', ')"
+          }
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: easymovie-ui-screenshots
+          path: screenshots/**
+          if-no-files-found: warn
+
+      - name: Show app logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $dirs = @(
+            (Join-Path $PWD 'logs'),
+            (Join-Path $PWD 'EasyMovie.Client\bin\Debug\net10.0-windows\logs')
+          )
+          foreach ($dir in $dirs) {
+            if (-not (Test-Path $dir)) { continue }
+            Get-ChildItem $dir -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Host "===== $($_.FullName) ====="
+              Get-Content $_.FullName -Tail 150
+            }
+          }

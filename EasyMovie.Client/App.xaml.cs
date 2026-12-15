@@ -157,6 +157,13 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // ── 自动截图模式（仅 --screenshot，用于 CI 生成界面截图）──
+        // 必须在任何 WPF 视觉/窗口创建之前切到软件渲染，否则无桌面/远程会话下
+        // RenderTargetBitmap 可能拿到黑屏或 D3D 初始化失败。
+        var screenshotMode = ScreenCaptureMode.TryParse(e.Args);
+        if (screenshotMode != null)
+            RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+
         // ===== 单实例保护 =====
         // 多个 exe 副本会共享同一 AppData（DB / settings.json / 标志文件），互相争抢会导致
         // "Access to the path '...settings.json' is denied" 与严重卡顿（已在日志中实证）。
@@ -202,11 +209,18 @@ public partial class App : Application
         // 避免被后续 UI 线程创建 DbContext 抢先触发、阻塞首帧渲染导致启动闪屏长时间不消失。
         _ = DbHelper.WarmupAsync();
 
+        // 截图模式：启动期同步写入演示影片，确保首页预载（DashboardView.EnsureDataLoadedAsync）
+        // 读到的是有数据的库；普通启动完全不进入这里。
+        if (screenshotMode?.SeedDemo == true)
+            ScreenCaptureMode.EnsureDemoData();
+
         base.OnStartup(e);
         LogStartup("base.OnStartup 完成(主窗口即将创建)");
 
         // 手动显示启动闪屏：覆盖 DI/主题/窗口创建与页面预热阶段，关闭时机由 MainWindow 预热完成后调用 CloseSplash 精确控制。
-        ShowSplash();
+        // 截图模式不显示闪屏，避免它影响对主窗口的首帧/渲染状态判断。
+        if (screenshotMode == null)
+            ShowSplash();
 
         // 构建 DI 容器；失败不影响启动，FolderWatcher 回退为默认实例
         try
@@ -277,6 +291,9 @@ public partial class App : Application
         };
 
         // 三套皮肤固定浅色：不再跟随系统深浅色，也没有明暗入口
+        // 截图模式临时指定皮肤（设置页选中态同样读 AppSettings.SkinName，截完会还原）。
+        if (screenshotMode != null)
+            AppSettings.SkinName = screenshotMode.SkinName;
         ApplyTheme();
         LogStartup("主题/皮肤就绪");
 
@@ -317,6 +334,14 @@ public partial class App : Application
         StartMetadataAutoSync();
 
         LogStartup("OnStartup 结束");
+
+        // 截图模式：等主窗口加载、导航与数据就绪后渲染 PNG 并退出。
+        if (screenshotMode != null)
+        {
+            LogStartup($"截图模式: skin={screenshotMode.Skin} view={screenshotMode.View} out={screenshotMode.OutputPath}");
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,
+                new Action(() => _ = screenshotMode.RunAsync()));
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
