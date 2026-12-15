@@ -199,10 +199,6 @@
 
     <!-- SettingsView -->
     <sys:String x:Key="Settings_Title">⚙️ Settings</sys:String>
-    <sys:String x:Key="Settings_Theme">🎨 Theme</sys:String>
-    <sys:String x:Key="Settings_ThemeSystem">System</sys:String>
-    <sys:String x:Key="Settings_ThemeDark">Dark</sys:String>
-    <sys:String x:Key="Settings_ThemeLight">Light</sys:String>
     <sys:String x:Key="Settings_Language">🌐 Language</sys:String>
     <sys:String x:Key="Settings_LangZh">中文</sys:String>
     <sys:String x:Key="Settings_LangEn">English</sys:String>
@@ -567,13 +563,9 @@
     <sys:String x:Key="Player_ResumeNo">Start Over</sys:String>
     <!-- 来自 SettingsView.xaml -->
     <sys:String x:Key="Settings_Appearance">Appearance</sys:String>
-    <sys:String x:Key="Settings_SkinDark">Midnight purple</sys:String>
-    <sys:String x:Key="Settings_SkinOcean">Ocean blue</sys:String>
-    <sys:String x:Key="Settings_SkinForest">Forest</sys:String>
-    <sys:String x:Key="Settings_SkinSunset">Sunset</sys:String>
-    <sys:String x:Key="Settings_SkinLight">Light</sys:String>
-    <sys:String x:Key="Settings_SkinPurple">Classic purple</sys:String>
-    <sys:String x:Key="Settings_ThemeMode">Light / dark</sys:String>
+    <sys:String x:Key="Settings_SkinGlass">A · Glass glow</sys:String>
+    <sys:String x:Key="Settings_SkinBento">B · Bento bold</sys:String>
+    <sys:String x:Key="Settings_SkinWarm">C · Warm minimal</sys:String>
     <sys:String x:Key="Settings_SkinPalette">Colour skin</sys:String>
     <sys:String x:Key="Settings_LangZhSub">Simplified Chinese</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key (optional, free)</sys:String>

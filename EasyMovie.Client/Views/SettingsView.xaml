@@ -10,23 +10,15 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Margin="0,0,0,24">
             <StackPanel>
-                <TextBlock Text="{DynamicResource Settings_Title}" FontSize="24" FontWeight="Bold" Margin="0,0,0,12" />
+                <TextBlock Text="{DynamicResource Settings_Title}" FontSize="24" FontWeight="Bold"
+                           FontFamily="{DynamicResource Skin.DisplayFontFamily}" Margin="0,0,0,12" />
 
-                <!-- 外观：明暗三态 + 皮肤色板 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <!-- 外观：三套固定浅色皮肤（已移除明暗入口） -->
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Settings_Appearance}" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
-
-                        <!-- 明暗主题：随系统 / 深色 / 浅色（选中项实心主色填充） -->
-                        <TextBlock Text="{DynamicResource Settings_ThemeMode}" FontSize="13" Margin="0,0,0,6"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                            <Button x:Name="ThemeSystemBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Theme_Click"
-                                    Tag="System" Width="100" Height="34" Margin="0,0,10,0"/>
-                            <Button x:Name="ThemeDarkBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Theme_Click"
-                                    Tag="Dark" Width="100" Height="34" Margin="0,0,10,0"/>
-                            <Button x:Name="ThemeLightBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Theme_Click"
-                                    Tag="Light" Width="100" Height="34"/>
-                        </StackPanel>
 
                         <!-- 皮肤色板：数据来自 SkinCatalog.All，新增皮肤不必改这里 -->
                         <TextBlock Text="{DynamicResource Settings_SkinPalette}" FontSize="13" Margin="0,0,0,6"/>
@@ -73,7 +65,7 @@
                 </Border>
 
                 <!-- 语言设置 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Language}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
@@ -88,7 +80,7 @@
                 </Border>
 
                 <!-- TMDB Key -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Network}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1">
@@ -193,7 +185,7 @@
                 </Border>
 
                 <!-- AI 设置 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_AI}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1">
@@ -232,7 +224,7 @@
                 </Border>
 
                 <!-- 数据管理 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -320,7 +312,7 @@
                 </Border>
 
                 <!-- 离线元数据缓存（豆瓣预种子） -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Settings_SeedTitle}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
                         <TextBlock Text="{DynamicResource Settings_SeedDesc}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -340,7 +332,7 @@
                 </Border>
 
                 <!-- 慢慢补全 2020+ 元数据（豆瓣·慢速防封） -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Settings_BackfillTitle}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
                         <TextBlock Text="{DynamicResource Settings_BackfillDesc}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -355,7 +347,7 @@
                 </Border>
 
                 <!-- 分类与标签 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource CatTag_Title}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
@@ -369,7 +361,7 @@
                 </Border>
 
                 <!-- 文件夹监控 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -402,7 +394,7 @@
                 </Border>
 
                 <!-- 工具 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Tools}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
@@ -414,7 +406,7 @@
                 </Border>
 
                 <!-- 快捷键设置 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Shortcuts}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
@@ -428,7 +420,7 @@
                     </Grid>
                 </Border>
 
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_About}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1">

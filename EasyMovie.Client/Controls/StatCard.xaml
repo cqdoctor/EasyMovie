@@ -6,16 +6,19 @@
              mc:Ignorable="d"
              d:DesignHeight="92" d:DesignWidth="155"
              x:Name="Root">
-    <!-- 统一统计卡：中性卡底 + 弱化标签 + 主色数值；换肤与明暗都走动态令牌 -->
-    <Border CornerRadius="10" Padding="14,12"
-            Background="{DynamicResource MaterialDesignCardBackground}"
-            BorderBrush="{DynamicResource MaterialDesignDivider}" BorderThickness="1">
+    <!-- 统一统计卡：皮肤决定卡底/圆角/阴影/数值字体与取色；换肤只需换令牌 -->
+    <Border CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="14,12"
+            Background="{DynamicResource Skin.CardBackgroundBrush}"
+            BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+            Effect="{DynamicResource Skin.CardShadow}">
         <StackPanel VerticalAlignment="Center">
             <TextBlock Text="{Binding Label, ElementName=Root}" FontSize="11"
                        Foreground="{DynamicResource MaterialDesignHintForeground}"
                        TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding Value, ElementName=Root}"
-                       FontSize="{Binding ValueFontSize, ElementName=Root}" FontWeight="SemiBold"
+                       FontSize="{Binding ValueFontSize, ElementName=Root}"
+                       FontFamily="{DynamicResource Skin.DisplayFontFamily}"
+                       FontWeight="SemiBold"
                        Foreground="{DynamicResource Skin.ValueBrush}"
                        TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
             <TextBlock Text="{Binding Detail, ElementName=Root}" FontSize="11"

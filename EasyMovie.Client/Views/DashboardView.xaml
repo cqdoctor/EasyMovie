@@ -18,9 +18,11 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="8,2,8,12">
 
-            <!-- 问候语 + 随机推荐 -->
-            <Border CornerRadius="10" Padding="14,10" Margin="0,0,0,8"
-                    Background="{DynamicResource MaterialDesignCardBackground}">
+            <!-- 问候语 + 随机推荐（皮肤 hero：B 为主色实底白字，A/C 为浅底深字） -->
+            <Border CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="14,10" Margin="0,0,0,8"
+                    BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                    Effect="{DynamicResource Skin.CardShadow}"
+                    Background="{DynamicResource Skin.HeroBackgroundBrush}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -29,13 +31,14 @@
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="GreetingText" FontSize="22" FontWeight="Bold"
-                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                       FontFamily="{DynamicResource Skin.DisplayFontFamily}"
+                                       Foreground="{DynamicResource Skin.HeroForegroundBrush}"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="GreetingEmoji" Text="☀️" FontSize="20"
                                        VerticalAlignment="Center" Margin="6,0,0,0" />
                         </StackPanel>
                         <TextBlock Text="{DynamicResource Dashboard_GreetingSuffix}"
-                                   FontSize="13" Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                   FontSize="13" Foreground="{DynamicResource Skin.HeroSubForegroundBrush}"
                                    Margin="0,2,0,0" />
                     </StackPanel>
                     <Button x:Name="RandomPickBtn" Grid.Column="1"
@@ -77,10 +80,12 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- 左列：继续观看 -->
-                <Border Grid.Column="0" x:Name="ContinueWatchingPanel" CornerRadius="10" Padding="12,10" Margin="0,0,8,0"
-                        Background="{DynamicResource MaterialDesignCardBackground}" Visibility="Collapsed">
+                <Border Grid.Column="0" x:Name="ContinueWatchingPanel" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,10" Margin="0,0,8,0"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        Effect="{DynamicResource Skin.CardShadow}"
+                        Background="{DynamicResource Skin.CardBackgroundBrush}" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_ContinueWatching}" FontSize="15" FontWeight="SemiBold"
+                        <TextBlock Text="{DynamicResource Dashboard_ContinueWatching}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                    Margin="4,0,0,6" Foreground="{DynamicResource MaterialDesignBody}" />
                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                             <ItemsControl x:Name="ContinueWatchingList">
@@ -131,7 +136,7 @@
 
                 <!-- 右列：最近添加 -->
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                    <TextBlock Text="{DynamicResource Dashboard_RecentlyAdded}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_RecentlyAdded}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,4" Foreground="{DynamicResource MaterialDesignBody}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                         <ItemsControl x:Name="RecentAddedList">
@@ -173,17 +178,19 @@
 
                 <!-- 左列：类型分布 -->
                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                    <TextBlock Text="{DynamicResource Dashboard_GenreDistribution}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_GenreDistribution}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,6" Foreground="{DynamicResource MaterialDesignBody}" />
-                    <Border CornerRadius="8" Padding="12,10"
-                            Background="{DynamicResource MaterialDesignCardBackground}">
+                    <Border CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,10"
+                            BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                            Effect="{DynamicResource Skin.CardShadow}"
+                            Background="{DynamicResource Skin.CardBackgroundBrush}">
                         <StackPanel x:Name="GenreChartPanel" />
                     </Border>
                 </StackPanel>
 
                 <!-- 右列：最近观看 -->
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                    <TextBlock Text="{DynamicResource Dashboard_RecentlyWatched}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_RecentlyWatched}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,4" Foreground="{DynamicResource MaterialDesignBody}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                         <ItemsControl x:Name="RecentWatchedList">
@@ -217,10 +224,12 @@
             </Grid>
 
             <!-- 即将上映·你的想看（全宽，默认折叠；有数据时才出现，不增加常态页面高度/滚动条） -->
-            <Border x:Name="UpcomingReminderPanel" CornerRadius="10" Padding="12,10" Margin="0,0,0,8"
-                    Background="{DynamicResource MaterialDesignCardBackground}" Visibility="Collapsed">
+            <Border x:Name="UpcomingReminderPanel" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,10" Margin="0,0,0,8"
+                    BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                    Effect="{DynamicResource Skin.CardShadow}"
+                    Background="{DynamicResource Skin.CardBackgroundBrush}" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource Dashboard_UpcomingReminder}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_UpcomingReminder}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,6" Foreground="{DynamicResource MaterialDesignBody}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                         <ItemsControl x:Name="UpcomingReminderList">

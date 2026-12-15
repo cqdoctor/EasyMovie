@@ -1,15 +1,21 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:EasyMovie.Client.Controls">
 
     <!-- ============================================ -->
     <!-- 公共样式模板（颜色通过 DynamicResource 引用 Skin 刷子） -->
+    <!-- 皮肤令牌本身在 App.xaml 里声明默认值，并由 App.LoadSkin 按皮肤覆盖。 -->
     <!-- ============================================ -->
 
-    <!-- 进度/条形轨道：中性半透明，深浅主题通用；LoadSkin 会按明暗覆盖为更合适的透明度。
-         旧的 Skin.ScrollBarThumb* 刷子全项目零引用（原生滚动条模板不读它们），已清理。 -->
-    <SolidColorBrush x:Key="Skin.TrackBrush" Color="#26808080" />
+    <!-- 进度/条形轨道：中性半透明。App.LoadSkin 会按皮肤写入更合适的颜色，
+         这里保留一份默认值供无 App 资源的宿主（如 MovieListHeadlessTest）使用。 -->
+    <SolidColorBrush x:Key="Skin.TrackBrush" Color="#216C5CE7" />
 
-    <!-- Skin.ValueBrush（统计卡数值强调色）由 App.LoadSkin 按皮肤与明暗写入，不在此设默认值。 -->
+    <!-- 统计卡数值字号跟随皮肤令牌：只有"未显式指定 ValueFontSize"的卡片才生效，
+         230px 宽的长数值卡（总时长 / 今年观影）仍可用本地值压小字号。 -->
+    <Style TargetType="{x:Type controls:StatCard}">
+        <Setter Property="ValueFontSize" Value="{DynamicResource Skin.StatValueFontSize}" />
+    </Style>
 
     <!-- 滚动条：继承 MaterialDesign 原生模板，仅调窄宽度 -->
     <Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}">

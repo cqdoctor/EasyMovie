@@ -14,7 +14,7 @@
         SnapsToDevicePixels="True"
         RenderOptions.BitmapScalingMode="HighQuality"
         TextOptions.TextFormattingMode="Display"
-        Background="{DynamicResource MaterialDesignPaper}">
+        Background="{DynamicResource Skin.WindowBackdropBrush}">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="32" GlassFrameThickness="0"
@@ -53,6 +53,9 @@
                 Background="{DynamicResource Skin.TitleBarBrush}"
                 shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <Grid MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <!-- 皮肤强调条：B 为 4px 主色实条，A/C 为透明（不动布局高度） -->
+                <Border Height="4" VerticalAlignment="Top" IsHitTestVisible="False"
+                        Background="{DynamicResource Skin.TopAccentBrush}" />
                 <TextBlock Text="🎬 EasyMovie" FontSize="12"
                            Foreground="{DynamicResource Skin.TitleBarTextBrush}"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
@@ -79,7 +82,7 @@
 
         <!-- 左侧导航栏 -->
         <Border x:Name="NavBorder" Grid.Column="0" Grid.Row="1" Grid.RowSpan="2"
-                Background="{DynamicResource MaterialDesignPaper}"
+                Background="{DynamicResource Skin.SidebarBrush}"
                 CornerRadius="0">
             <Grid>
                 <Grid.RowDefinitions>
@@ -252,7 +255,10 @@
                 <!-- 电影详情面板 -->
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
                     <Border x:Name="MovieDetailPanel" Visibility="Collapsed" Margin="8,0,8,0"
-                            Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="12">
+                            Background="{DynamicResource Skin.CardBackgroundBrush}"
+                            BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                            Effect="{DynamicResource Skin.CardShadow}"
+                            CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12">
                         <StackPanel>
                             <!-- 海报 -->
                             <Border Background="{DynamicResource MaterialDesignDivider}" CornerRadius="8" Margin="0,0,0,8"
@@ -299,9 +305,9 @@
 
         <!-- 右侧内容区 -->
         <Border x:Name="ContentBorder" Grid.Column="1" Grid.Row="1"
-                Background="{DynamicResource MaterialDesignBackground}"
+                Background="{DynamicResource Skin.ContentBrush}"
                 CornerRadius="12,0,0,0"
-                Padding="24" Grid.RowSpan="2">
+                Padding="{DynamicResource Skin.ContentPadding}" Grid.RowSpan="2">
             <Grid>
                 <Grid x:Name="ContentArea" />
             </Grid>
@@ -309,7 +315,7 @@
 
         <!-- 底部状态栏 -->
         <Border x:Name="StatusBar" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="2"
-                Background="{DynamicResource MaterialDesignBackground}"
+                Background="{DynamicResource Skin.StatusBarBrush}"
                 BorderBrush="{DynamicResource MaterialDesignDivider}"
                 BorderThickness="0,1,0,0"
                 Padding="16,6">

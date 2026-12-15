@@ -3,11 +3,9 @@
   "anchor": "Settings_",
   "entries": [
     { "key": "Settings_Appearance", "zh": "外观", "en": "Appearance" },
-    { "key": "Settings_SkinDark", "zh": "暗夜紫", "en": "Midnight purple" },
-    { "key": "Settings_SkinOcean", "zh": "蓝海", "en": "Ocean blue" },
-    { "key": "Settings_SkinForest", "zh": "森林", "en": "Forest" },
-    { "key": "Settings_SkinSunset", "zh": "日落", "en": "Sunset" },
-    { "key": "Settings_SkinLight", "zh": "亮白", "en": "Light" },
+    { "key": "Settings_SkinGlass", "zh": "A · 玻璃柔光", "en": "A · Glass glow" },
+    { "key": "Settings_SkinBento", "zh": "B · Bento 强调", "en": "B · Bento bold" },
+    { "key": "Settings_SkinWarm", "zh": "C · 暖白极简", "en": "C · Warm minimal" },
     { "key": "Settings_LangZh", "zh": "中文", "en": "Chinese" },
     { "key": "Settings_LangZhSub", "zh": "简体中文", "en": "Simplified Chinese" },
 

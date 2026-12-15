@@ -13,6 +13,7 @@
         <StackPanel Margin="8,0,8,24">
 
             <TextBlock Text="{DynamicResource Stats_Title}" FontSize="28" FontWeight="Bold"
+                       FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                        Margin="8,0,0,20" />
 
             <!-- 概览卡片：统一中性统计卡，数值直接由 code-behind 写入 -->
@@ -42,15 +43,14 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="{DynamicResource MaterialDesign.Brush.Primary}" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_RatingDist}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_RatingDist}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="RatingChart">
                             <ItemsControl.ItemTemplate>
@@ -80,15 +80,14 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Grid.Column="2" Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#4CAF50" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_YearlyTrend}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_YearlyTrend}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="YearlyChart">
                             <ItemsControl.ItemTemplate>
@@ -136,15 +135,14 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#00BCD4" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_MonthlyTrend}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_MonthlyTrend}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="MonthlyChart">
                             <ItemsControl.ItemTemplate>
@@ -172,15 +170,14 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Grid.Column="2" Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#FF9800" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_CountryDist}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_CountryDist}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="CountryChart">
                             <ItemsControl.ItemTemplate>
@@ -218,15 +215,14 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="{DynamicResource MaterialDesign.Brush.Secondary}" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_DirectorRank}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_DirectorRank}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="DirectorChart">
                             <ItemsControl.ItemTemplate>
@@ -261,15 +257,14 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Grid.Column="2" Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#FF5722" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_CastRank}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_CastRank}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="CastChart">
                             <ItemsControl.ItemTemplate>
@@ -313,15 +308,14 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#3F51B5" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_GenreDist}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_GenreDist}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="GenreChart">
                             <ItemsControl.ItemTemplate>
@@ -350,15 +344,14 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Grid.Column="2" Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#FF5722" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_DayOfWeek}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_DayOfWeek}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="DayOfWeekChart">
                             <ItemsControl.ItemTemplate>
@@ -395,15 +388,14 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource MaterialDesignCardBackground}"
-                        CornerRadius="12" Padding="20,16">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#00000022" BlurRadius="6" ShadowDepth="1"/>
-                    </Border.Effect>
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        Effect="{DynamicResource Skin.CardShadow}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Border Width="4" Height="20" CornerRadius="2" Background="#FF9800" Margin="0,0,8,0"/>
-                            <TextBlock Text="{DynamicResource Stats_RuntimeDist}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Stats_RuntimeDist}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ItemsControl x:Name="RuntimeChart">
                             <ItemsControl.ItemTemplate>
@@ -431,24 +423,20 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" CornerRadius="12" Padding="20,16">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF5722" Offset="0"/>
-                            <GradientStop Color="#FF8A65" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <Border.Effect>
-                        <DropShadowEffect Color="#FF5722" Opacity="0.3" BlurRadius="8" ShadowDepth="2"/>
-                    </Border.Effect>
+                <Border Grid.Column="2" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="20,16"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        Effect="{DynamicResource Skin.CardShadow}"
+                        Background="{DynamicResource Skin.HeroBackgroundBrush}">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Stats_LongestStreak}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14" Foreground="#FFFFFFCC"/>
+                        <TextBlock Text="{DynamicResource Stats_LongestStreak}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"
+                                   Foreground="{DynamicResource Skin.HeroSubForegroundBrush}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="LongestStreakText" Text="0" FontSize="48"
-                                       FontWeight="Bold" Foreground="White" />
+                                       FontFamily="{DynamicResource Skin.DisplayFontFamily}"
+                                       FontWeight="Bold" Foreground="{DynamicResource Skin.HeroForegroundBrush}" />
                             <TextBlock Text="{DynamicResource Stats_Days}" FontSize="18"
                                        VerticalAlignment="Bottom" Margin="6,0,0,6"
-                                       Foreground="#FFFFFFCC" />
+                                       Foreground="{DynamicResource Skin.HeroSubForegroundBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

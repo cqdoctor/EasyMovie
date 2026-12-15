@@ -27,7 +27,6 @@ namespace EasyMovie.Client;
 
 public partial class App : Application
 {
-    public static bool IsDarkTheme => AppSettings.IsDarkTheme;
     public static FolderWatcherService FolderWatcher { get; private set; } = new();
 
     /// <summary>DI 容器根（由 OnStartup 构建）。供 View/Service 增量迁移时使用。</summary>
@@ -277,12 +276,8 @@ public partial class App : Application
             args.SetObserved();
         };
 
-        // 系统深浅色实时跟随：注入 Windows 系统主题检测，并在 System 模式下监听系统主题变化
-        AppSettings.SetSystemThemeDetector(DetectSystemDark);
-        if (AppSettings.Theme == AppThemeMode.System)
-            RegisterSystemThemeWatcher();
-
-        ApplyTheme(IsDarkTheme);
+        // 三套皮肤固定浅色：不再跟随系统深浅色，也没有明暗入口
+        ApplyTheme();
         LogStartup("主题/皮肤就绪");
 
         // 启动文件夹监控
@@ -326,7 +321,6 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
         FolderWatcher.Stop();
         _metadataSyncTimer?.Stop();
         _metadataSyncTimer?.Dispose();
@@ -387,96 +381,50 @@ public partial class App : Application
         return services.BuildServiceProvider();
     }
 
-    public static void SetTheme(AppThemeMode mode)
+    /// <summary>应用主题：基底恒为浅色（三套皮肤都只有浅色版本），颜色差异全部由皮肤令牌提供。</summary>
+    private static void ApplyTheme()
     {
-        AppSettings.Theme = mode;
-        ApplyTheme(IsDarkTheme);
-        if (mode == AppThemeMode.System)
-            RegisterSystemThemeWatcher();
-        else
-            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
-        Log.Information("主题切换: {Theme} (实际: {Actual})", mode, IsDarkTheme ? "Dark" : "Light");
-    }
-
-    private static void ApplyTheme(bool dark)
-    {
-        // 1. 切换 MaterialDesign 明暗基底（MDIX 5.2 的 setter 会重新生成主题字典）
         if (Current.Resources.MergedDictionaries.Count > 0 &&
             Current.Resources.MergedDictionaries[0] is MaterialDesignThemes.Wpf.BundledTheme theme)
         {
-            theme.BaseTheme = dark
-                ? MaterialDesignThemes.Wpf.BaseTheme.Dark
-                : MaterialDesignThemes.Wpf.BaseTheme.Light;
+            theme.BaseTheme = MaterialDesignThemes.Wpf.BaseTheme.Light;
         }
 
-        // 2. 切换皮肤：主次色 + 标题栏/数值刷子（明暗是主题，不再当皮肤）
-        LoadSkin(AppSettings.SkinName, dark);
+        LoadSkin(AppSettings.SkinName);
     }
 
-    /// <summary>读取 Windows 系统“应用”深浅色（注册表 AppsUseLightTheme，0=深色 1=浅色）。非 Windows 或读取失败回退夜间时间判定。</summary>
-    private static bool DetectSystemDark()
-    {
-        if (!OperatingSystem.IsWindows())
-            return AppSettings.IsNightTime();
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
-                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-            if (key?.GetValue("AppsUseLightTheme") is int v)
-                return v == 0; // 0 表示系统使用深色
-        }
-        catch (Exception ex)
-        {
-            // 读不到注册表会静默回退到"夜间时间判定"，表现为系统主题跟随失灵——留痕好查
-            Log.Warning(ex, "读取系统深浅色注册表失败，回退夜间时间判定");
-        }
-        return AppSettings.IsNightTime();
-    }
-
-    /// <summary>订阅 Windows 系统主题变化并实时切换界面主题（幂等，可重复调用）。</summary>
-    private static void RegisterSystemThemeWatcher()
-    {
-        _lastSystemDark = AppSettings.IsDarkTheme;
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged;
-    }
-
-    // 记录上次应用的系统深浅色，避免系统其它偏好变化（鼠标/键盘/语言等）触发事件时反复切换主题
-    private static bool _lastSystemDark = AppSettings.IsDarkTheme;
-
-    private static void OnSystemPreferenceChanged(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
-    {
-        if (AppSettings.Theme != AppThemeMode.System) return;
-        try
-        {
-            var nowDark = AppSettings.IsDarkTheme;
-            if (nowDark == _lastSystemDark) return; // 系统深浅色未变，跳过
-            _lastSystemDark = nowDark;
-            Current.Dispatcher.Invoke(() => ApplyTheme(nowDark));
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "系统主题变化后应用主题失败");
-        }
-    }
-
-    /// <summary>加载指定皮肤：写入标题栏/数值/轨道刷子，并切换 MDIX 主次色。
-    /// dark 显式传入时按该明暗取值；不传则用当前主题（设置页点色板的路径）。</summary>
-    public static void LoadSkin(string skinName, bool? dark = null)
+    /// <summary>加载指定皮肤：把该皮肤的全部令牌写进 Application.Resources，并切换 MDIX 主次色。
+    /// 主窗口标题栏、侧栏、内容区、状态栏、首页/统计页/设置页卡片与 StatCard 都只引用这些令牌，
+    /// 因此换肤只需调用本方法一次。</summary>
+    public static void LoadSkin(string skinName)
     {
         try
         {
             var skin = SkinCatalog.Get(skinName);
-            var isDark = dark ?? IsDarkTheme;
-            var (bg, fg) = skin.TitleBarColors(isDark);
+            var res = Current.Resources;
 
-            Current.Resources["Skin.TitleBarBrush"] = FrozenBrush(bg);
-            Current.Resources["Skin.TitleBarTextBrush"] = FrozenBrush(fg);
-            Current.Resources["Skin.ValueBrush"] = FrozenBrush(skin.ValueColor(isDark));
-            // 轨道：浅色用中性灰（原 #26808080 提为令牌），深色改用半透明白，避免深底上出现亮条。
-            Current.Resources["Skin.TrackBrush"] = FrozenBrush(isDark
-                ? Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)
-                : Color.FromArgb(0x26, 0x80, 0x80, 0x80));
+            res["Skin.WindowBackdropBrush"] = skin.BackdropBrush;
+            res["Skin.CardBackgroundBrush"] = skin.CardBackgroundBrush;
+            res["Skin.CardBorderBrush"] = skin.CardBorderBrush;
+            res["Skin.CardCornerRadius"] = new CornerRadius(skin.CardRadius);
+            res["Skin.CardShadow"] = skin.CardShadowEffect;
+
+            res["Skin.SidebarBrush"] = skin.SidebarBrush;
+            res["Skin.ContentBrush"] = skin.ContentBrush;
+            res["Skin.TitleBarBrush"] = skin.TitleBarBrush;
+            res["Skin.TitleBarTextBrush"] = skin.TitleBarTextBrush;
+            res["Skin.StatusBarBrush"] = skin.StatusBarBrush;
+            res["Skin.TopAccentBrush"] = skin.TopAccentBrush;
+
+            res["Skin.HeroBackgroundBrush"] = skin.HeroBackgroundBrush;
+            res["Skin.HeroForegroundBrush"] = skin.HeroForegroundBrush;
+            res["Skin.HeroSubForegroundBrush"] = skin.HeroSubForegroundBrush;
+
+            res["Skin.ValueBrush"] = skin.ValueBrush;
+            res["Skin.TrackBrush"] = skin.TrackBrush;
+            res["Skin.DisplayFontFamily"] = skin.DisplayFont;
+            res["Skin.StatValueFontSize"] = skin.StatValueFontSize;
+            res["Skin.ContentPadding"] = new Thickness(skin.ContentPadding);
 
             // 切换 MaterialDesign 主色调（BundledTheme 属性赋值会重新生成主色系刷子）
             if (Current.Resources.MergedDictionaries.Count > 0 &&
@@ -486,20 +434,12 @@ public partial class App : Application
                 theme.SecondaryColor = skin.Secondary;
             }
 
-            Log.Information("皮肤切换: {Skin} ({Base})", skin.Name, isDark ? "Dark" : "Light");
+            Log.Information("皮肤切换: {Skin}", skin.Name);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "皮肤加载失败: {Skin}", skinName);
         }
-    }
-
-    /// <summary>创建并冻结一支刷子；不冻结资源里借来的刷子，避免影响 MDIX 自身。</summary>
-    private static SolidColorBrush FrozenBrush(Color color)
-    {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
     }
 
     /// <summary>检测到新视频文件，自动导入到电影库</summary>
