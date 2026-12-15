@@ -84,18 +84,12 @@
                 CornerRadius="0">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="80" />
+                    <!-- 原 Logo 行：品牌已移除，行高置 0 让导航从侧栏顶部开始 -->
+                    <RowDefinition Height="0" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-
-                <!-- Logo -->
-                <StackPanel Grid.Row="0" VerticalAlignment="Center" Margin="16,0" Orientation="Horizontal">
-                    <TextBlock Text="🎬" FontSize="24" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock Text="EasyMovie" FontSize="18"
-                               FontWeight="Bold" Foreground="{DynamicResource MaterialDesignBody}" VerticalAlignment="Center" />
-                </StackPanel>
 
                 <!-- 导航菜单 -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,8">
