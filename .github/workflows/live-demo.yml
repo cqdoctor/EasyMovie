@@ -197,11 +197,15 @@ jobs:
           $wsOut = Join-Path $env:RUNNER_TEMP 'websockify.out.log'
           $wsErr = Join-Path $env:RUNNER_TEMP 'websockify.err.log'
           # websockify 同时托管 noVNC 静态文件并把 WebSocket 转发到本机 TightVNC。
-          Start-Process -FilePath 'python' `
-            -ArgumentList @('-m', 'websockify', '--web', "`"$novncDir`"", $env:NOVNC_PORT, "127.0.0.1:$env:VNC_PORT") `
+          # 显式绑定 127.0.0.1:6080：cloudflared 也用 127.0.0.1 回源，避免 localhost 解析到 ::1
+          # 而 websockify 只监听 IPv4 时源站连不上（表现为公网 502）。
+          $wsProc = Start-Process -FilePath 'python' `
+            -ArgumentList @('-m', 'websockify', '--web', "`"$novncDir`"", "127.0.0.1:$env:NOVNC_PORT", "127.0.0.1:$env:VNC_PORT") `
             -RedirectStandardOutput $wsOut -RedirectStandardError $wsErr `
-            -WindowStyle Hidden
+            -WindowStyle Hidden -PassThru
           "NOVNC_DIR=$novncDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "WS_PID=$($wsProc.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "websockify 已启动: PID=$($wsProc.Id)，监听 127.0.0.1:$env:NOVNC_PORT"
 
           $deadline = (Get-Date).AddSeconds(120)
           $ok = $false
@@ -222,6 +226,11 @@ jobs:
           }
           Write-Host "noVNC 已就绪: http://127.0.0.1:$env:NOVNC_PORT/vnc.html"
 
+          # 记录真实监听地址：若这里不是 127.0.0.1:6080，公网 502 的根因就能一眼定位。
+          Get-NetTCPConnection -LocalPort ([int]$env:NOVNC_PORT) -State Listen -ErrorAction SilentlyContinue |
+            Select-Object LocalAddress, LocalPort, OwningProcess |
+            Format-Table -AutoSize | Out-String | Write-Host
+
       - name: Create Cloudflare quick tunnel to noVNC
         shell: pwsh
         run: |
@@ -235,50 +244,107 @@ jobs:
           & $cloudflared --version
 
           $cfLog = Join-Path $env:RUNNER_TEMP 'cloudflared.log'
-          if (Test-Path $cfLog) { Remove-Item $cfLog -Force }
-          # quick tunnel 不需要账号登录；--protocol http2 规避 runner 上 UDP/QUIC 被限的情况。
-          Start-Process -FilePath $cloudflared `
-            -ArgumentList @('tunnel', '--url', "http://localhost:$env:NOVNC_PORT", '--no-autoupdate',
-                            '--protocol', 'http2', '--loglevel', 'info', '--logfile', "`"$cfLog`"") `
-            -WindowStyle Hidden
           "CLOUDFLARED_LOG=$cfLog" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-          # 从 cloudflared 日志里解析 trycloudflare.com 公网地址。
-          $deadline = (Get-Date).AddMinutes(5)
-          $publicUrl = $null
-          while ((Get-Date) -lt $deadline) {
-            if (Test-Path $cfLog) {
-              $match = Select-String -Path $cfLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches -ErrorAction SilentlyContinue |
-                ForEach-Object { $_.Matches } | ForEach-Object { $_.Value } | Select-Object -First 1
-              if ($match) { $publicUrl = $match; break }
-            }
-            Start-Sleep -Seconds 3
+          # quick tunnel 不需要账号登录；--protocol http2 规避 runner 上 UDP/QUIC 被限的情况。
+          # --url 用 127.0.0.1 而不是 localhost：避免解析到 ::1 而 websockify 只监听 IPv4 导致源站 502。
+          function Start-Cloudflared {
+            if (Test-Path $cfLog) { Remove-Item $cfLog -Force -ErrorAction SilentlyContinue }
+            Start-Process -FilePath $cloudflared `
+              -ArgumentList @('tunnel', '--url', "http://127.0.0.1:$env:NOVNC_PORT", '--no-autoupdate',
+                              '--protocol', 'http2', '--loglevel', 'info', '--logfile', "`"$cfLog`"") `
+              -WindowStyle Hidden
           }
+
+          # 从 cloudflared 日志里解析 trycloudflare.com 公网地址。
+          function Wait-TunnelUrl([int]$TimeoutSeconds) {
+            $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+            while ((Get-Date) -lt $deadline) {
+              if (Test-Path $cfLog) {
+                $found = Select-String -Path $cfLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches -ErrorAction SilentlyContinue |
+                  ForEach-Object { $_.Matches } | ForEach-Object { $_.Value } | Select-Object -First 1
+                if ($found) { return $found }
+              }
+              Start-Sleep -Seconds 3
+            }
+            return $null
+          }
+
+          Start-Cloudflared
+          $publicUrl = Wait-TunnelUrl 300
           if (-not $publicUrl) {
             Write-Host '===== cloudflared 日志 ====='
             if (Test-Path $cfLog) { Get-Content $cfLog -Tail 120 }
             throw '未能从 cloudflared 日志解析出 https://*.trycloudflare.com 公网地址'
           }
           Write-Host "公网地址: $publicUrl"
-          "PUBLIC_URL=$publicUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-          # 端到端验证：经公网地址取 vnc.html。quick tunnel 生效有几秒延迟，给 3 分钟。
-          $deadline = (Get-Date).AddMinutes(3)
-          $ready = $false
-          while ((Get-Date) -lt $deadline) {
-            try {
-              $resp = Invoke-WebRequest -Uri "$publicUrl/vnc.html" -UseBasicParsing -TimeoutSec 20
-              if ($resp.StatusCode -eq 200) { $ready = $true; break }
-            } catch {
+          # 端到端自检：30 次 × 10 秒轮询公网 vnc.html，非 200 即失败（不再降级为 warning）。
+          # cloudflared 进程中途退出时重启一次（quick tunnel 重启会换新域名，需要重新解析）。
+          $checkUrl = "$publicUrl/vnc.html"
+          $httpCode = 0
+          $healthy = $false
+          $restarted = $false
+          for ($i = 1; $i -le 30; $i++) {
+            $cfProc = Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $cfProc) {
+              if ($restarted) {
+                Write-Host 'cloudflared 已退出且重启机会已用尽，停止自检'
+                break
+              }
+              Write-Host "::warning::cloudflared 进程已退出，重启一次（公网地址会变化）"
+              Start-Cloudflared
+              $restarted = $true
+              $newUrl = Wait-TunnelUrl 180
+              if ($newUrl) {
+                $publicUrl = $newUrl
+                $checkUrl = "$publicUrl/vnc.html"
+                Write-Host "新公网地址: $publicUrl"
+              }
+              Start-Sleep -Seconds 5
+              continue
             }
-            Start-Sleep -Seconds 5
+
+            try {
+              $resp = Invoke-WebRequest -Uri $checkUrl -UseBasicParsing -TimeoutSec 15
+              $httpCode = [int]$resp.StatusCode
+            } catch {
+              if ($_.Exception.Response) { $httpCode = [int]$_.Exception.Response.StatusCode } else { $httpCode = -1 }
+            }
+            Write-Host ("自检 #{0}: HTTP {1} <- {2}" -f $i, $httpCode, $checkUrl)
+            if ($httpCode -eq 200) { $healthy = $true; break }
+            Start-Sleep -Seconds 10
           }
-          if ($ready) {
-            Write-Host "公网链路验证通过: $publicUrl/vnc.html"
-          } else {
-            # 隧道传播偶发慢，这里只告警不终止：URL 仍然有效，用户稍后打开即可。
-            Write-Host "::warning::公网地址 3 分钟内未返回 200，可能是隧道仍在传播；URL 仍会写入 artifact"
+
+          $checkedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
+          $cfProcessState = if (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue) { 'running' } else { 'exited' }
+          $wsProcessState = 'unknown'
+          if ($env:WS_PID) {
+            $wsProcessState = if (Get-Process -Id ([int]$env:WS_PID) -ErrorAction SilentlyContinue) { "running (PID=$env:WS_PID)" } else { "exited (PID=$env:WS_PID)" }
           }
+          $restartNote = if ($restarted) { 'cloudflared 曾重启一次，URL 为重启后的地址' } else { 'cloudflared 未重启' }
+
+          "PUBLIC_URL=$publicUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "HEALTH_HTTP_CODE=$httpCode" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "HEALTH_CHECKED_AT=$checkedAt" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_CF_STATE=$cfProcessState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_WS_STATE=$wsProcessState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_RESTART_NOTE=$restartNote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          Write-Host ("自检结果: HTTP {0} @ {1}；cloudflared={2}；websockify={3}；{4}" -f `
+            $httpCode, $checkedAt, $cfProcessState, $wsProcessState, $restartNote)
+
+          if (-not $healthy) {
+            Write-Host '===== cloudflared 日志 ====='
+            if (Test-Path $cfLog) { Get-Content $cfLog -Tail 150 }
+            foreach ($name in @('websockify.err.log', 'websockify.out.log')) {
+              $path = Join-Path $env:RUNNER_TEMP $name
+              Write-Host "===== $name ====="
+              if (Test-Path $path) { Get-Content $path -Tail 100 }
+            }
+            throw "公网自检失败: $checkUrl 30 次轮询后仍非 200（最后一次 HTTP $httpCode）"
+          }
+          Write-Host "公网链路自检通过: $checkUrl"
 
       - name: Launch EasyMovie.Client on the desktop
         shell: pwsh
@@ -354,6 +420,14 @@ jobs:
             '',
             "TightVNC 端口: 127.0.0.1:$env:VNC_PORT （仅本机监听，经 cloudflared 暴露）",
             "noVNC/websockify: 127.0.0.1:$env:NOVNC_PORT",
+            "cloudflared 回源: http://127.0.0.1:$env:NOVNC_PORT",
+            '',
+            '自检结果:',
+            "  HTTP: $($env:HEALTH_HTTP_CODE)（200 为通过）",
+            "  时间: $($env:HEALTH_CHECKED_AT)",
+            "  cloudflared 进程: $($env:TUNNEL_CF_STATE)",
+            "  websockify 进程: $($env:TUNNEL_WS_STATE)",
+            "  备注: $($env:TUNNEL_RESTART_NOTE)",
             '',
             "分支: ${{ github.ref_name }}",
             "提交: ${{ github.sha }}",
