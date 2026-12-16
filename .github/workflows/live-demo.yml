@@ -297,32 +297,56 @@ jobs:
 
           $target = "127.0.0.1:$env:NOVNC_PORT"
 
-          # 公网自检：30 次 × 10 秒，返回最后一次 HTTP 状态码（200 即通过）。
-          function Test-PublicUrl([string]$Url) {
-            $code = -1
-            for ($i = 1; $i -le 30; $i++) {
-              try {
-                $resp = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 15
-                $code = [int]$resp.StatusCode
-              } catch {
-                if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode } else { $code = -1 }
-              }
-              Write-Host ("自检 #{0}: HTTP {1} <- {2}" -f $i, $code, $Url)
-              if ($code -eq 200) { break }
-              Start-Sleep -Seconds 10
-            }
-            return $code
-          }
+          $sshOut = Join-Path $env:RUNNER_TEMP 'localhostrun.out.log'
+          $sshErr = Join-Path $env:RUNNER_TEMP 'localhostrun.err.log'
+          "LOCALHOSTRUN_OUT=$sshOut" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "LOCALHOSTRUN_ERR=$sshErr" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-          # 从隧道日志里抓第一个匹配的公网地址。
-          function Get-UrlFromLogs([string[]]$LogFiles, [string]$Pattern) {
+          # 地址解析：只认真实隧道子域，且取日志里最后一条（banner/帮助信息里常先出现官网地址）。
+          # lhr.life 才是 localhost.run 实际分配的隧道域名；admin.localhost.run 与 *.localhost.run 是官网地址，必须排除。
+          function Resolve-TunnelUrl([string[]]$LogFiles, [string]$Pattern, [switch]$TakeLast) {
+            $urls = @()
             foreach ($file in $LogFiles) {
               if (-not $file -or -not (Test-Path $file)) { continue }
-              $found = Select-String -Path $file -Pattern $Pattern -AllMatches -ErrorAction SilentlyContinue |
-                ForEach-Object { $_.Matches } | ForEach-Object { $_.Value } | Select-Object -First 1
-              if ($found) { return $found }
+              $urls += Select-String -Path $file -Pattern $Pattern -AllMatches -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.Matches } | ForEach-Object { $_.Value }
             }
-            return $null
+            $urls = @($urls | Where-Object { $_ -notmatch '^https://admin\.' -and $_ -notmatch '\.localhost\.run$' })
+            if ($urls.Count -eq 0) { return $null }
+            if ($TakeLast) { return $urls[-1] }
+            return $urls[0]
+          }
+
+          # 页面校验：HTTP 200 只算"连上了"，还必须确认返回的就是 noVNC 页面（防隧道 200 错误页/拦截页造成假成功）。
+          function Get-PageCheck([string]$Url) {
+            $code = -1
+            $title = ''
+            $snippet = ''
+            $reason = ''
+            $ok = $false
+            try {
+              $resp = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 15
+              $code = [int]$resp.StatusCode
+              $body = [string]$resp.Content
+              $m = [regex]::Match($body, '(?is)<title[^>]*>(.*?)</title>')
+              if ($m.Success) { $title = $m.Groups[1].Value.Trim() }
+              $flat = ($body -replace '\s+', ' ')
+              $snippet = if ($flat.Length -gt 200) { $flat.Substring(0, 200) } else { $flat }
+              $hasMarker = ($body -match 'noVNC') -or ($body -match 'app/ui\.js')
+              $titleOk = $title -match '(?i)noVNC'
+              if ($code -eq 200 -and ($hasMarker -or $titleOk)) {
+                $ok = $true
+                $reason = 'HTTP 200 且页面含 noVNC/app/ui.js 标记'
+              } elseif ($code -eq 200) {
+                $reason = 'HTTP 200 但页面不是 noVNC（无 noVNC/app/ui.js 标记）'
+              } else {
+                $reason = "HTTP $code"
+              }
+            } catch {
+              if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode } else { $code = -1 }
+              $reason = "请求失败: $($_.Exception.Message)"
+            }
+            return [pscustomobject]@{ Code = $code; Title = $title; Snippet = $snippet; Ok = $ok; Reason = $reason }
           }
 
           function Dump-TunnelLogs {
@@ -338,11 +362,36 @@ jobs:
           $publicUrl = $null
           $tunnelKind = $null
           $httpCode = -1
+          $contentOk = $false
+          $pageTitle = ''
+          $contentNote = ''
           $tunnelNote = ''
-          $sshOut = Join-Path $env:RUNNER_TEMP 'localhostrun.out.log'
-          $sshErr = Join-Path $env:RUNNER_TEMP 'localhostrun.err.log'
-          "LOCALHOSTRUN_OUT=$sshOut" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "LOCALHOSTRUN_ERR=$sshErr" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $page = $null
+          $sshProc = $null
+          $sshRestarts = 0
+          $maxSshRestarts = 2
+
+          function Start-LocalhostRunSsh {
+            Remove-Item $sshOut, $sshErr -Force -ErrorAction SilentlyContinue
+            $proc = Start-Process -FilePath $sshExe -ArgumentList $script:sshArgs `
+              -RedirectStandardOutput $sshOut -RedirectStandardError $sshErr `
+              -WindowStyle Hidden -PassThru
+            "SSH_PID=$($proc.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            Write-Host "localhost.run ssh 已启动: PID=$($proc.Id)"
+            return $proc
+          }
+
+          # 等 lhr.life 真实隧道地址；进程退出即提前返回 null（由调用方判定是否重启）。
+          function Wait-LocalhostRunUrl([System.Diagnostics.Process]$Proc, [int]$TimeoutSeconds) {
+            $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+            while ((Get-Date) -lt $deadline) {
+              if ($Proc.HasExited) { return $null }
+              $url = Resolve-TunnelUrl @($sshOut, $sshErr) 'https://[a-z0-9-]+\.lhr\.life' -TakeLast
+              if ($url) { return $url }
+              Start-Sleep -Seconds 3
+            }
+            return $null
+          }
 
           # ---------- 首选：localhost.run 的 SSH 反向隧道（无需账号/密钥） ----------
           $sshExe = $null
@@ -356,10 +405,9 @@ jobs:
             $tunnelNote = 'ssh 客户端不存在，跳过 localhost.run'
             Write-Host "::warning::$tunnelNote"
           } else {
-            Remove-Item $sshOut, $sshErr -Force -ErrorAction SilentlyContinue
             # -T 不分配终端；StrictHostKeyChecking=no + UserKnownHostsFile=NUL 避免首次连接卡在 yes/no；
             # ServerAliveInterval=30 保活；-R 80:127.0.0.1:6080 把远端 80 端口反代到本机 websockify。
-            $sshArgs = @(
+            $script:sshArgs = @(
               '-T',
               '-o', 'StrictHostKeyChecking=no',
               '-o', 'UserKnownHostsFile=NUL',
@@ -367,32 +415,66 @@ jobs:
               '-R', "80:$target",
               'nokey@localhost.run'
             )
-            Write-Host ("启动 localhost.run: {0} {1}" -f $sshExe, ($sshArgs -join ' '))
-            $sshProc = Start-Process -FilePath $sshExe -ArgumentList $sshArgs `
-              -RedirectStandardOutput $sshOut -RedirectStandardError $sshErr `
-              -WindowStyle Hidden -PassThru
-            "SSH_PID=$($sshProc.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            Write-Host ("启动 localhost.run: {0} {1}" -f $sshExe, ($script:sshArgs -join ' '))
+            $sshProc = Start-LocalhostRunSsh
+            $publicUrl = Wait-LocalhostRunUrl -Proc $sshProc -TimeoutSeconds 120
 
-            $deadline = (Get-Date).AddSeconds(120)
-            while ((Get-Date) -lt $deadline) {
-              $publicUrl = Get-UrlFromLogs @($sshOut, $sshErr) 'https://[a-z0-9-]+\.(?:localhost\.run|lhr\.life)'
-              if ($publicUrl) { break }
-              if ($sshProc.HasExited) { break }
-              Start-Sleep -Seconds 3
+            if (-not $publicUrl -and $sshProc.HasExited) {
+              $sshRestarts++
+              Write-Host "::warning::ssh 已退出（exit=$($sshProc.ExitCode)），第 $sshRestarts 次重启并重新解析"
+              $sshProc = Start-LocalhostRunSsh
+              $publicUrl = Wait-LocalhostRunUrl -Proc $sshProc -TimeoutSeconds 120
             }
 
             if (-not $publicUrl) {
-              $tunnelNote = 'localhost.run 未在 120 秒内给出公网地址'
+              $tunnelNote = 'localhost.run 未解析到 lhr.life 真实隧道地址'
               Write-Host "::warning::$tunnelNote，改用 cloudflared fallback"
               if (-not $sshProc.HasExited) { Stop-Process -Id $sshProc.Id -Force -ErrorAction SilentlyContinue }
             } else {
               Write-Host "localhost.run 地址: $publicUrl"
-              $httpCode = Test-PublicUrl "$publicUrl/vnc.html"
-              if ($httpCode -eq 200) {
+              $checkUrl = "$publicUrl/vnc.html"
+              # 自检：30 次 × 10 秒；每轮先确认 ssh 仍存活，退出则重启并重新解析（不提前 kill ssh）。
+              for ($i = 1; $i -le 30; $i++) {
+                if ($sshProc.HasExited) {
+                  if ($sshRestarts -ge $maxSshRestarts) {
+                    Write-Host 'ssh 反复退出且重启次数用尽，停止 localhost.run 自检'
+                    break
+                  }
+                  $sshRestarts++
+                  Write-Host "::warning::自检期间 ssh 已退出，第 $sshRestarts 次重启并重新解析地址"
+                  $sshProc = Start-LocalhostRunSsh
+                  $restartedUrl = Wait-LocalhostRunUrl -Proc $sshProc -TimeoutSeconds 120
+                  if ($restartedUrl) {
+                    $publicUrl = $restartedUrl
+                    $checkUrl = "$publicUrl/vnc.html"
+                    Write-Host "重启后地址: $publicUrl"
+                  }
+                  continue
+                }
+
+                $page = Get-PageCheck $checkUrl
+                Write-Host ("自检 #{0}: HTTP {1} 内容OK={2} 标题='{3}'" -f $i, $page.Code, $page.Ok, $page.Title)
+                if ($page.Ok) { break }
+                if ($page.Code -eq 200) {
+                  Write-Host ("页面不是 noVNC，前 200 字符: {0}" -f $page.Snippet)
+                }
+                Start-Sleep -Seconds 10
+              }
+
+              if ($page -and $page.Ok) {
                 $tunnelKind = 'localhost.run'
+                $httpCode = $page.Code
+                $contentOk = $true
+                $pageTitle = $page.Title
+                $contentNote = $page.Reason
                 $tunnelNote = 'localhost.run 自检通过'
               } else {
-                $tunnelNote = "localhost.run 自检 HTTP $httpCode"
+                if ($page) {
+                  $httpCode = $page.Code
+                  $pageTitle = $page.Title
+                  $contentNote = $page.Reason
+                }
+                $tunnelNote = "localhost.run 自检未通过（$contentNote）"
                 Write-Host "::warning::$tunnelNote，改用 cloudflared fallback"
                 if (-not $sshProc.HasExited) { Stop-Process -Id $sshProc.Id -Force -ErrorAction SilentlyContinue }
                 $publicUrl = $null
@@ -422,7 +504,7 @@ jobs:
 
             $deadline = (Get-Date).AddSeconds(180)
             while ((Get-Date) -lt $deadline) {
-              $publicUrl = Get-UrlFromLogs @($cfLog) 'https://[a-z0-9-]+\.trycloudflare\.com'
+              $publicUrl = Resolve-TunnelUrl @($cfLog) 'https://[a-z0-9-]+\.trycloudflare\.com' -TakeLast
               if ($publicUrl) { break }
               Start-Sleep -Seconds 3
             }
@@ -431,31 +513,56 @@ jobs:
               throw 'localhost.run 与 cloudflared 都未能给出公网地址'
             }
             Write-Host "cloudflared 地址: $publicUrl"
-            $tunnelKind = 'cloudflared'
-            $httpCode = Test-PublicUrl "$publicUrl/vnc.html"
-            if ($httpCode -ne 200) {
-              Dump-TunnelLogs
-              throw "公网自检失败: $publicUrl/vnc.html 30 次轮询后仍非 200（最后一次 HTTP $httpCode）"
+
+            $checkUrl = "$publicUrl/vnc.html"
+            for ($i = 1; $i -le 30; $i++) {
+              if (-not (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue)) {
+                Write-Host 'cloudflared 进程已退出，停止自检'
+                break
+              }
+              $page = Get-PageCheck $checkUrl
+              Write-Host ("自检 #{0}: HTTP {1} 内容OK={2} 标题='{3}'" -f $i, $page.Code, $page.Ok, $page.Title)
+              if ($page.Ok) { break }
+              if ($page.Code -eq 200) {
+                Write-Host ("页面不是 noVNC，前 200 字符: {0}" -f $page.Snippet)
+              }
+              Start-Sleep -Seconds 10
             }
+            if (-not ($page -and $page.Ok)) {
+              Dump-TunnelLogs
+              if ($page) {
+                Write-Host ("最终失败: HTTP {0} 标题='{1}' 前 200 字符: {2}" -f $page.Code, $page.Title, $page.Snippet)
+                throw "公网自检失败: $checkUrl（HTTP $($page.Code)，$($page.Reason)）"
+              }
+              throw "公网自检失败: $checkUrl（30 次轮询无响应或进程退出）"
+            }
+            $tunnelKind = 'cloudflared'
+            $httpCode = $page.Code
+            $contentOk = $true
+            $pageTitle = $page.Title
+            $contentNote = $page.Reason
             $tunnelNote = "cloudflared 自检通过（降级；$tunnelNote）"
           }
 
           $checkedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
           $cfState = if (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue) { 'running' } else { 'not-running' }
-          $sshState = if ($env:SSH_PID -and (Get-Process -Id ([int]$env:SSH_PID) -ErrorAction SilentlyContinue)) { "running (PID=$env:SSH_PID)" } else { 'not-running' }
+          $sshState = if ($sshProc -and -not $sshProc.HasExited) { "running (PID=$($sshProc.Id))" } else { 'not-running' }
           $wsState = if ($env:WS_PID -and (Get-Process -Id ([int]$env:WS_PID) -ErrorAction SilentlyContinue)) { "running (PID=$env:WS_PID)" } else { 'not-running' }
 
           "PUBLIC_URL=$publicUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "TUNNEL_KIND=$tunnelKind" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "HEALTH_HTTP_CODE=$httpCode" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "HEALTH_CONTENT_OK=$contentOk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "HEALTH_PAGE_TITLE=$pageTitle" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "HEALTH_CONTENT_NOTE=$contentNote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "HEALTH_CHECKED_AT=$checkedAt" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "TUNNEL_SSH_STATE=$sshState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "TUNNEL_CF_STATE=$cfState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "TUNNEL_WS_STATE=$wsState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "TUNNEL_NOTE=$tunnelNote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-          Write-Host ("隧道就绪: {0} -> {1}；自检 HTTP {2} @ {3}；ssh={4}；cloudflared={5}；websockify={6}；{7}" -f `
-            $tunnelKind, "$publicUrl/vnc.html", $httpCode, $checkedAt, $sshState, $cfState, $wsState, $tunnelNote)
+          Write-Host ("隧道就绪: {0} -> {1}；HTTP {2}；内容校验={3}（{4}）；标题='{5}'；{6}；ssh={7}；cloudflared={8}；websockify={9}；{10}" -f `
+            $tunnelKind, "$publicUrl/vnc.html", $httpCode, $contentOk, $contentNote, $pageTitle, $checkedAt, $sshState, $cfState, $wsState, $tunnelNote)
 
       - name: Launch EasyMovie.Client on the desktop
         shell: pwsh
@@ -523,11 +630,22 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($password)) { throw 'VNC_PASSWORD 为空' }
           $entry = "$url/vnc.html?autoconnect=1&resize=scale"
 
+          # "可用"要求全部真实通过：HTTP 200 + 页面是 noVNC + 隧道进程仍在 + 应用与 VNC 同会话。
+          $sessionsMatch = ($env:VNC_SESSION -and $env:APP_SESSION -and $env:VNC_SESSION -eq $env:APP_SESSION)
+          $contentOk = ($env:HEALTH_CONTENT_OK -eq 'True')
+          $httpOk = ($env:HEALTH_HTTP_CODE -eq '200')
+          $sshAlive = [bool]($env:SSH_PID -and (Get-Process -Id ([int]$env:SSH_PID) -ErrorAction SilentlyContinue))
+          $cfAlive = [bool](Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue)
+          $tunnelAlive = if ($env:TUNNEL_KIND -eq 'localhost.run') { $sshAlive } elseif ($env:TUNNEL_KIND -eq 'cloudflared') { $cfAlive } else { $false }
+          $allOk = $httpOk -and $contentOk -and $tunnelAlive -and $sessionsMatch
+          $stateText = if ($allOk) { '可用' } else { '不可用（见下方检查项）' }
+
           $accessDir = Join-Path $PWD 'live-demo-access'
           New-Item -ItemType Directory -Force -Path $accessDir | Out-Null
           $lines = @(
             'EasyMovie live demo — 浏览器内实时远程桌面（noVNC）',
             '',
+            "状态: $stateText",
             "公网地址: $entry",
             "VNC 密码: $password",
             '',
@@ -539,13 +657,17 @@ jobs:
             '会话:',
             "  VNC (tvnserver): Session $($env:VNC_SESSION)",
             "  EasyMovie.Client: Session $($env:APP_SESSION)",
+            "  一致: $sessionsMatch",
             '',
             '自检结果:',
             "  HTTP: $($env:HEALTH_HTTP_CODE)（200 为通过）",
+            "  页面内容校验: $contentOk — $($env:HEALTH_CONTENT_NOTE)",
+            "  页面标题: $($env:HEALTH_PAGE_TITLE)",
             "  时间: $($env:HEALTH_CHECKED_AT)",
-            "  ssh: $($env:TUNNEL_SSH_STATE)",
+            "  ssh PID: $($env:SSH_PID)（当前存活: $sshAlive；自检时: $($env:TUNNEL_SSH_STATE)）",
             "  cloudflared: $($env:TUNNEL_CF_STATE)",
             "  websockify: $($env:TUNNEL_WS_STATE)",
+            "  隧道进程存活: $tunnelAlive",
             "  备注: $($env:TUNNEL_NOTE)",
             '',
             "分支: ${{ github.ref_name }}",
