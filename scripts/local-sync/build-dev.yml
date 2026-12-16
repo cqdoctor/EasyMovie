@@ -1,0 +1,35 @@
+# 可选：开发分支编译验证（模板）
+#
+# 只做 dotnet build 验证，不打包、不上传任何产物。
+# 本文件放在 scripts/local-sync/ 下不会自动生效；需要 GitHub Actions 检查时，
+# 把它复制到仓库的 .github/workflows/build-dev.yml 再提交。
+
+name: Dev branch build check
+
+on:
+  push:
+    branches:
+      - trae/skin-three-a-b-c
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore EasyMovie.Client/EasyMovie.Client.csproj
+
+      - name: Build (Debug)
+        run: dotnet build EasyMovie.Client/EasyMovie.Client.csproj -c Debug -p:BuildInParallel=false
