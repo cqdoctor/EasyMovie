@@ -1,0 +1,413 @@
+name: Live Demo (VNC + noVNC + Cloudflare Quick Tunnel)
+
+# 用途：在真实的 windows-latest runner 上启动 EasyMovie.Client，并通过公网可访问的
+# noVNC 页面让用户在浏览器里实时查看/操作这台机器的桌面（远程桌面，不是截图）。
+#
+# 链路：浏览器 --HTTPS--> Cloudflare Quick Tunnel --HTTP--> websockify/noVNC:6080
+#       --RFB--> TightVNC 服务:5900（仅回环）--> Windows 桌面（EasyMovie 窗口）
+#
+# 触发：
+#   1) push 到 trae/live-demo 分支；
+#   2) workflow_dispatch —— GitHub 只在本文件已存在于默认分支时才显示手动触发入口。
+#
+# 产物：artifact live-demo-access（access.txt，含公网 URL 与一次性 VNC 密码）。
+# 安全提示：quick tunnel 是公开地址，凡是拿到 URL + 密码的人都能操作该 runner 桌面；
+#           VNC 认证口令最长 8 字符、强度有限。请勿在此会话中登录真实账号或处理敏感数据。
+
+on:
+  push:
+    branches:
+      - trae/live-demo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-demo:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    env:
+      VNC_PORT: '5900'
+      NOVNC_PORT: '6080'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish EasyMovie.Client (self-contained win-x64)
+        run: >
+          dotnet publish EasyMovie.Client/EasyMovie.Client.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:BuildInParallel=false
+          -o publish/live-demo
+
+      - name: Prepare desktop (no sleep, no screensaver)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          # 演示期间不希望桌面因空闲而息屏/锁屏，否则 noVNC 里看到的是锁屏界面。
+          powercfg /change monitor-timeout-ac 0
+          powercfg /change standby-timeout-ac 0
+          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'ScreenSaveActive' -Value '0'
+          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'ScreenSaveTimeOut' -Value '0'
+          Write-Host "当前进程会话: $((Get-Process -Id $PID).SessionId)"
+          query session
+
+      - name: Install TightVNC (silent MSI, random password, port 5900)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # VNC 认证口令上限 8 字符，用密码学随机源生成一次性口令，每次运行都不同。
+          $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+          $buffer = New-Object 'System.Byte[]' 8
+          [System.Security.Cryptography.RandomNumberGenerator]::Fill($buffer)
+          $password = -join ($buffer | ForEach-Object { $alphabet[$_ % $alphabet.Length] })
+
+          # 先登记掩码，之后任何步骤把该值打到 stdout 都会被替换成 ***
+          Write-Host "::add-mask::$password"
+          "VNC_PASSWORD=$password" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          # 官方 GPL 安装包（tightvnc.com 直链），下载失败直接失败，避免装到来源不明的包。
+          $msi = Join-Path $env:RUNNER_TEMP 'tightvnc-2.8.84-gpl-setup-64bit.msi'
+          $msiUrl = 'https://www.tightvnc.com/download/2.8.84/tightvnc-2.8.84-gpl-setup-64bit.msi'
+          Write-Host "下载 TightVNC: $msiUrl"
+          Invoke-WebRequest -Uri $msiUrl -OutFile $msi -UseBasicParsing -TimeoutSec 600
+          $msiSize = (Get-Item $msi).Length
+          Write-Host ("TightVNC MSI 大小: {0} bytes" -f $msiSize)
+          if ($msiSize -lt 1000000) { throw "TightVNC MSI 体积异常: $msiSize" }
+
+          # 静默安装服务端：注册为服务、开启 VNC 认证、设置口令、允许回环连接、端口 5900。
+          $msiArgs = @(
+            '/i', "`"$msi`"",
+            '/quiet', '/norestart',
+            'ADDLOCAL=Server',
+            'SERVER_REGISTER_AS_SERVICE=1',
+            'SERVER_ADD_FIREWALL_EXCEPTION=1',
+            'SET_USEVNCAUTHENTICATION=1', 'VALUE_OF_USEVNCAUTHENTICATION=1',
+            'SET_PASSWORD=1', "VALUE_OF_PASSWORD=$password",
+            'SET_ALLOWLOOPBACK=1', 'VALUE_OF_ALLOWLOOPBACK=1',
+            'SET_RFBPort=1', "VALUE_OF_RFBPort=$env:VNC_PORT"
+          )
+          $install = Start-Process -FilePath 'msiexec.exe' -ArgumentList $msiArgs -Wait -PassThru
+          Write-Host "msiexec 退出码: $($install.ExitCode)"
+          if ($install.ExitCode -ne 0 -and $install.ExitCode -ne 3010) {
+            throw "TightVNC 安装失败，msiexec 退出码 $($install.ExitCode)"
+          }
+
+          $svc = Get-Service -Name 'tvnserver' -ErrorAction SilentlyContinue
+          if (-not $svc) { throw '未找到 TightVNC 服务 tvnserver' }
+          Set-Service -Name 'tvnserver' -StartupType Automatic
+          if ($svc.Status -ne 'Running') { Start-Service -Name 'tvnserver' }
+          (Get-Service -Name 'tvnserver').WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+          Write-Host "tvnserver 服务状态: $((Get-Service -Name 'tvnserver').Status)"
+
+          # MSI 属性名在不同版本上略有差异，这里回读注册表兜底并纠正端口/回环设置。
+          $regKey = 'HKLM:\SOFTWARE\TightVNC\Server'
+          if (-not (Test-Path $regKey)) { throw "未找到注册表项 $regKey（TightVNC 安装未生效）" }
+          $cfg = Get-ItemProperty -Path $regKey
+          Write-Host ("TightVNC 配置: RfbPort={0} AllowLoopback={1} AcceptConnections={2} UseVncAuthentication={3} ServiceMode={4}" -f `
+            $cfg.RfbPort, $cfg.AllowLoopback, $cfg.AcceptConnections, $cfg.UseVncAuthentication, $cfg.ServiceMode)
+
+          $restart = $false
+          if ($cfg.AllowLoopback -ne 1) {
+            Set-ItemProperty -Path $regKey -Name 'AllowLoopback' -Value 1 -Type DWord
+            $restart = $true
+          }
+          if ($cfg.AcceptConnections -ne 1) {
+            Set-ItemProperty -Path $regKey -Name 'AcceptConnections' -Value 1 -Type DWord
+            $restart = $true
+          }
+          if ($cfg.RfbPort -ne [int]$env:VNC_PORT) {
+            Set-ItemProperty -Path $regKey -Name 'RfbPort' -Value ([int]$env:VNC_PORT) -Type DWord
+            $restart = $true
+          }
+          if ($cfg.UseVncAuthentication -ne 1) {
+            throw 'TightVNC 未启用 VNC 认证（会形成无口令可连接的桌面），终止演示'
+          }
+          if ($null -eq $cfg.Password -or $cfg.Password.Length -eq 0) {
+            throw 'TightVNC 未写入访问口令（注册表 Password 为空），终止演示'
+          }
+          if ($restart) {
+            Write-Host '按注册表修正端口/回环设置并重启服务'
+            Restart-Service -Name 'tvnserver'
+            (Get-Service -Name 'tvnserver').WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+          }
+          # 确认 5900 真的在监听，否则后面的 noVNC 只会给出 "Connection refused"。
+          $deadline = (Get-Date).AddSeconds(60)
+          $connected = $false
+          while ((Get-Date) -lt $deadline) {
+            try {
+              $client = New-Object 'System.Net.Sockets.TcpClient'
+              $client.Connect('127.0.0.1', [int]$env:VNC_PORT)
+              $client.Close()
+              $connected = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $connected) { throw "TightVNC 未在 127.0.0.1:$env:VNC_PORT 监听" }
+          Write-Host "TightVNC 已监听 127.0.0.1:$env:VNC_PORT"
+
+      - name: Install websockify + noVNC, serve on 6080
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $novncZip = Join-Path $env:RUNNER_TEMP 'novnc.zip'
+          $novncUrl = 'https://github.com/novnc/noVNC/archive/refs/tags/v1.6.0.zip'
+          Write-Host "下载 noVNC: $novncUrl"
+          Invoke-WebRequest -Uri $novncUrl -OutFile $novncZip -UseBasicParsing -TimeoutSec 600
+
+          $extractRoot = Join-Path $env:RUNNER_TEMP 'novnc'
+          Expand-Archive -Path $novncZip -DestinationPath $extractRoot -Force
+          $novncDir = Join-Path $extractRoot 'noVNC-1.6.0'
+          if (-not (Test-Path (Join-Path $novncDir 'vnc.html'))) {
+            throw "noVNC 解压后未找到 vnc.html: $novncDir"
+          }
+          Write-Host "noVNC 目录: $novncDir"
+
+          python -m pip install --disable-pip-version-check --quiet websockify
+          if ($LASTEXITCODE -ne 0) { throw "websockify 安装失败（pip 退出码 $LASTEXITCODE）" }
+          Write-Host "websockify 已安装"
+
+          $wsOut = Join-Path $env:RUNNER_TEMP 'websockify.out.log'
+          $wsErr = Join-Path $env:RUNNER_TEMP 'websockify.err.log'
+          # websockify 同时托管 noVNC 静态文件并把 WebSocket 转发到本机 TightVNC。
+          Start-Process -FilePath 'python' `
+            -ArgumentList @('-m', 'websockify', '--web', "`"$novncDir`"", $env:NOVNC_PORT, "127.0.0.1:$env:VNC_PORT") `
+            -RedirectStandardOutput $wsOut -RedirectStandardError $wsErr `
+            -WindowStyle Hidden
+          "NOVNC_DIR=$novncDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $deadline = (Get-Date).AddSeconds(120)
+          $ok = $false
+          while ((Get-Date) -lt $deadline) {
+            try {
+              $resp = Invoke-WebRequest -Uri "http://127.0.0.1:$env:NOVNC_PORT/vnc.html" -UseBasicParsing -TimeoutSec 10
+              if ($resp.StatusCode -eq 200) { $ok = $true; break }
+            } catch {
+            }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ok) {
+            Write-Host '===== websockify stderr ====='
+            if (Test-Path $wsErr) { Get-Content $wsErr -Tail 100 }
+            Write-Host '===== websockify stdout ====='
+            if (Test-Path $wsOut) { Get-Content $wsOut -Tail 100 }
+            throw "noVNC/websockify 未能在 127.0.0.1:$env:NOVNC_PORT 提供 vnc.html"
+          }
+          Write-Host "noVNC 已就绪: http://127.0.0.1:$env:NOVNC_PORT/vnc.html"
+
+      - name: Create Cloudflare quick tunnel to noVNC
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $cloudflared = Join-Path $env:RUNNER_TEMP 'cloudflared.exe'
+          $cfUrl = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
+          Write-Host "下载 cloudflared: $cfUrl"
+          Invoke-WebRequest -Uri $cfUrl -OutFile $cloudflared -UseBasicParsing -TimeoutSec 600
+          Write-Host "cloudflared 大小: $((Get-Item $cloudflared).Length) bytes"
+          & $cloudflared --version
+
+          $cfLog = Join-Path $env:RUNNER_TEMP 'cloudflared.log'
+          if (Test-Path $cfLog) { Remove-Item $cfLog -Force }
+          # quick tunnel 不需要账号登录；--protocol http2 规避 runner 上 UDP/QUIC 被限的情况。
+          Start-Process -FilePath $cloudflared `
+            -ArgumentList @('tunnel', '--url', "http://localhost:$env:NOVNC_PORT", '--no-autoupdate',
+                            '--protocol', 'http2', '--loglevel', 'info', '--logfile', "`"$cfLog`"") `
+            -WindowStyle Hidden
+          "CLOUDFLARED_LOG=$cfLog" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          # 从 cloudflared 日志里解析 trycloudflare.com 公网地址。
+          $deadline = (Get-Date).AddMinutes(5)
+          $publicUrl = $null
+          while ((Get-Date) -lt $deadline) {
+            if (Test-Path $cfLog) {
+              $match = Select-String -Path $cfLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.Matches } | ForEach-Object { $_.Value } | Select-Object -First 1
+              if ($match) { $publicUrl = $match; break }
+            }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $publicUrl) {
+            Write-Host '===== cloudflared 日志 ====='
+            if (Test-Path $cfLog) { Get-Content $cfLog -Tail 120 }
+            throw '未能从 cloudflared 日志解析出 https://*.trycloudflare.com 公网地址'
+          }
+          Write-Host "公网地址: $publicUrl"
+          "PUBLIC_URL=$publicUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          # 端到端验证：经公网地址取 vnc.html。quick tunnel 生效有几秒延迟，给 3 分钟。
+          $deadline = (Get-Date).AddMinutes(3)
+          $ready = $false
+          while ((Get-Date) -lt $deadline) {
+            try {
+              $resp = Invoke-WebRequest -Uri "$publicUrl/vnc.html" -UseBasicParsing -TimeoutSec 20
+              if ($resp.StatusCode -eq 200) { $ready = $true; break }
+            } catch {
+            }
+            Start-Sleep -Seconds 5
+          }
+          if ($ready) {
+            Write-Host "公网链路验证通过: $publicUrl/vnc.html"
+          } else {
+            # 隧道传播偶发慢，这里只告警不终止：URL 仍然有效，用户稍后打开即可。
+            Write-Host "::warning::公网地址 3 分钟内未返回 200，可能是隧道仍在传播；URL 仍会写入 artifact"
+          }
+
+      - name: Launch EasyMovie.Client on the desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $exe = Join-Path $PWD 'publish\live-demo\EasyMovie.Client.exe'
+          if (-not (Test-Path $exe)) { throw "未找到客户端可执行文件: $exe" }
+
+          # 普通启动（不带 --screenshot）：使用空库直接打开主窗口，不进入任何自动化截图路径。
+          $proc = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+          Write-Host "EasyMovie.Client 已启动: PID=$($proc.Id)"
+
+          # 等主窗口真正建出来（启动闪屏 + 页面预热需要时间）。
+          $deadline = (Get-Date).AddMinutes(2)
+          $title = ''
+          while ((Get-Date) -lt $deadline) {
+            try {
+              if ($proc.HasExited) { break }
+              $title = $proc.MainWindowTitle
+            } catch {
+              break
+            }
+            if (-not [string]::IsNullOrWhiteSpace($title)) { break }
+            Start-Sleep -Seconds 2
+          }
+
+          $app = Get-Process -Name 'EasyMovie.Client' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) {
+            Write-Host '===== logs/startup.log ====='
+            $startupLog = Join-Path (Split-Path $exe) 'logs\startup.log'
+            if (Test-Path $startupLog) { Get-Content $startupLog -Tail 200 }
+            throw 'EasyMovie.Client 进程未存活，无法在桌面显示窗口'
+          }
+
+          $vncProc = Get-Process -Name 'tvnserver' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Write-Host ("EasyMovie.Client: PID={0} SessionId={1} 响应={2} 窗口标题='{3}'" -f `
+            $app.Id, $app.SessionId, $app.Responding, $title)
+          if ($vncProc) {
+            Write-Host ("tvnserver: PID={0} SessionId={1}" -f $vncProc.Id, $vncProc.SessionId)
+            if ($vncProc.SessionId -ne $app.SessionId) {
+              # 会话不一致时 noVNC 看到的是另一个桌面（通常为空白），这条诊断是排查该类问题的关键线索。
+              Write-Host "::warning::EasyMovie 与 TightVNC 不在同一 Windows 会话，noVNC 可能看不到应用窗口"
+            }
+          } else {
+            Write-Host '::warning::未找到 tvnserver 进程（服务模式可能以其它名称承载）'
+          }
+
+          $startupLog = Join-Path (Split-Path $exe) 'logs\startup.log'
+          if (Test-Path $startupLog) {
+            Write-Host '===== EasyMovie 启动日志（尾部） ====='
+            Get-Content $startupLog -Tail 30
+          }
+
+      - name: Write access info (URL + one-time VNC password)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $url = $env:PUBLIC_URL
+          $password = $env:VNC_PASSWORD
+          if ([string]::IsNullOrWhiteSpace($url)) { throw 'PUBLIC_URL 为空' }
+          if ([string]::IsNullOrWhiteSpace($password)) { throw 'VNC_PASSWORD 为空' }
+          $entry = "$url/vnc.html?autoconnect=1&resize=scale"
+
+          $accessDir = Join-Path $PWD 'live-demo-access'
+          New-Item -ItemType Directory -Force -Path $accessDir | Out-Null
+          $lines = @(
+            'EasyMovie live demo — 浏览器内实时远程桌面（noVNC）',
+            '',
+            "公网地址: $entry",
+            "VNC 密码: $password",
+            '',
+            "TightVNC 端口: 127.0.0.1:$env:VNC_PORT （仅本机监听，经 cloudflared 暴露）",
+            "noVNC/websockify: 127.0.0.1:$env:NOVNC_PORT",
+            '',
+            "分支: ${{ github.ref_name }}",
+            "提交: ${{ github.sha }}",
+            "运行: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            '',
+            '说明: 该地址与密码仅本次 runner 生命周期内有效（job 结束后 runner 销毁）。',
+            '安全提示: quick tunnel 为公网地址，持有地址和密码即可操作该桌面；请勿在会话中登录真实账号。'
+          )
+          $accessFile = Join-Path $accessDir 'access.txt'
+          $lines | Set-Content -Path $accessFile -Encoding utf8
+          Write-Host "已写入 $accessFile"
+
+          # 密码保持掩码状态，只把地址作为 job 注解输出，方便在 Actions 运行页直接点开。
+          Write-Host "::notice title=EasyMovie Live Demo::在浏览器打开 $entry —— VNC 密码见 artifact live-demo-access"
+
+          $summary = @(
+            '## EasyMovie Live Demo',
+            '',
+            "打开: [$entry]($entry)",
+            '',
+            'VNC 密码在同一次运行上传的 artifact `live-demo-access` 中（access.txt）。',
+            ''
+          ) -join "`n"
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload access info
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-demo-access
+          path: live-demo-access/access.txt
+          # 口令只在本次 runner 生命周期内有效，artifact 无需长期保留。
+          retention-days: 1
+
+      - name: Keep the session alive (~30 minutes)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Write-Host "演示会话保持 30 分钟，公网地址: $env:PUBLIC_URL"
+          for ($i = 1; $i -le 30; $i++) {
+            Start-Sleep -Seconds 60
+            if ($i % 5 -eq 0) {
+              $app = Get-Process -Name 'EasyMovie.Client' -ErrorAction SilentlyContinue | Select-Object -First 1
+              $state = if ($app) { "运行中 (PID=$($app.Id))" } else { '已退出' }
+              Write-Host ("已保持 {0} 分钟 — EasyMovie.Client: {1}" -f $i, $state)
+            }
+          }
+          Write-Host '保持时间结束，job 即将退出（runner 销毁，公网地址失效）'
+
+      - name: Dump diagnostics on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Write-Host '===== cloudflared 日志（尾部） ====='
+          if ($env:CLOUDFLARED_LOG -and (Test-Path $env:CLOUDFLARED_LOG)) {
+            Get-Content $env:CLOUDFLARED_LOG -Tail 150
+          }
+          foreach ($name in @('websockify.err.log', 'websockify.out.log')) {
+            $path = Join-Path $env:RUNNER_TEMP $name
+            Write-Host "===== $name ====="
+            if (Test-Path $path) { Get-Content $path -Tail 100 }
+          }
+          $startupLog = Join-Path $PWD 'publish\live-demo\logs\startup.log'
+          Write-Host '===== EasyMovie logs/startup.log ====='
+          if (Test-Path $startupLog) { Get-Content $startupLog -Tail 200 }
+          Write-Host '===== 进程/服务状态 ====='
+          Get-Process -Name 'EasyMovie.Client', 'tvnserver', 'python', 'cloudflared' -ErrorAction SilentlyContinue |
+            Select-Object Name, Id, SessionId | Format-Table -AutoSize | Out-String | Write-Host
+          Get-Service -Name 'tvnserver' -ErrorAction SilentlyContinue | Select-Object Name, Status |
+            Format-Table -AutoSize | Out-String | Write-Host
