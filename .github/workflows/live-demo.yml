@@ -119,10 +119,15 @@ jobs:
 
           $svc = Get-Service -Name 'tvnserver' -ErrorAction SilentlyContinue
           if (-not $svc) { throw '未找到 TightVNC 服务 tvnserver' }
-          Set-Service -Name 'tvnserver' -StartupType Automatic
-          if ($svc.Status -ne 'Running') { Start-Service -Name 'tvnserver' }
-          (Get-Service -Name 'tvnserver').WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
-          Write-Host "tvnserver 服务状态: $((Get-Service -Name 'tvnserver').Status)"
+          # 关键：Windows 服务跑在 Session 0，那边的桌面不是用户/CI 的可见桌面，
+          # App 窗口永远不会出现在服务会话里。因此服务只保留安装，改为手动且停止，
+          # 真正的 VNC 服务端用 tvnserver.exe 在 runner 的当前会话里启动。
+          Set-Service -Name 'tvnserver' -StartupType Manual
+          if ((Get-Service -Name 'tvnserver').Status -ne 'Stopped') {
+            Stop-Service -Name 'tvnserver' -Force
+            (Get-Service -Name 'tvnserver').WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
+          }
+          Write-Host "tvnserver 服务状态: $((Get-Service -Name 'tvnserver').Status)（不使用服务模式）"
 
           # MSI 属性名在不同版本上略有差异，这里回读注册表兜底并纠正端口/回环设置。
           $regKey = 'HKLM:\SOFTWARE\TightVNC\Server'
@@ -131,18 +136,22 @@ jobs:
           Write-Host ("TightVNC 配置: RfbPort={0} AllowLoopback={1} AcceptConnections={2} UseVncAuthentication={3} ServiceMode={4}" -f `
             $cfg.RfbPort, $cfg.AllowLoopback, $cfg.AcceptConnections, $cfg.UseVncAuthentication, $cfg.ServiceMode)
 
-          $restart = $false
           if ($cfg.AllowLoopback -ne 1) {
             Set-ItemProperty -Path $regKey -Name 'AllowLoopback' -Value 1 -Type DWord
-            $restart = $true
+            Write-Host '已开启 AllowLoopback'
           }
           if ($cfg.AcceptConnections -ne 1) {
             Set-ItemProperty -Path $regKey -Name 'AcceptConnections' -Value 1 -Type DWord
-            $restart = $true
+            Write-Host '已开启 AcceptConnections'
           }
           if ($cfg.RfbPort -ne [int]$env:VNC_PORT) {
             Set-ItemProperty -Path $regKey -Name 'RfbPort' -Value ([int]$env:VNC_PORT) -Type DWord
-            $restart = $true
+            Write-Host "已把 RfbPort 改为 $env:VNC_PORT"
+          }
+          if ($cfg.ServiceMode -ne 0) {
+            # 应用模式标记：否则 tvnserver.exe 可能仍以"控制服务"的方式运行，落到 Session 0。
+            Set-ItemProperty -Path $regKey -Name 'ServiceMode' -Value 0 -Type DWord
+            Write-Host '已切换到应用模式（ServiceMode=0）'
           }
           if ($cfg.UseVncAuthentication -ne 1) {
             throw 'TightVNC 未启用 VNC 认证（会形成无口令可连接的桌面），终止演示'
@@ -150,11 +159,61 @@ jobs:
           if ($null -eq $cfg.Password -or $cfg.Password.Length -eq 0) {
             throw 'TightVNC 未写入访问口令（注册表 Password 为空），终止演示'
           }
-          if ($restart) {
-            Write-Host '按注册表修正端口/回环设置并重启服务'
-            Restart-Service -Name 'tvnserver'
-            (Get-Service -Name 'tvnserver').WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+
+          # TightVNC 应用模式读取 HKCU\Software\TightVNC\Server（服务模式才读 HKLM）。
+          # 把 MSI 写进 HKLM 的口令/端口/回环/认证设置完整复制到 HKCU，保证 -run 启用的服务端能认证、能连接。
+          $userKey = 'HKCU:\SOFTWARE\TightVNC\Server'
+          New-Item -Path $userKey -Force | Out-Null
+          $srcKey = Get-Item $regKey
+          foreach ($valueName in $srcKey.GetValueNames()) {
+            $kind = $srcKey.GetValueKind($valueName)
+            if ($kind -eq 'Unknown') { continue }
+            $value = $srcKey.GetValue($valueName)
+            if ($null -eq $value) { continue }
+            New-ItemProperty -Path $userKey -Name $valueName -Value $value -PropertyType $kind -Force | Out-Null
           }
+          $cfgUser = Get-ItemProperty -Path $userKey
+          if ($null -eq $cfgUser.Password -or $cfgUser.Password.Length -eq 0) {
+            throw '应用模式配置（HKCU）缺少访问口令，终止演示'
+          }
+          Write-Host ("HKCU 应用模式配置: RfbPort={0} AllowLoopback={1} AcceptConnections={2} UseVncAuthentication={3} ServiceMode={4}" -f `
+            $cfgUser.RfbPort, $cfgUser.AllowLoopback, $cfgUser.AcceptConnections, $cfgUser.UseVncAuthentication, $cfgUser.ServiceMode)
+
+          # 在当前 runner 会话启动 VNC 服务端（-run = 应用模式，不注册/不依赖服务）。
+          $currentSession = (Get-Process -Id $PID).SessionId
+          $tvnExe = Join-Path $env:ProgramFiles 'TightVNC\tvnserver.exe'
+          if (-not (Test-Path $tvnExe)) { throw "未找到 $tvnExe" }
+          Write-Host "当前 runner 会话: $currentSession；VNC 可执行文件: $tvnExe"
+          Start-Process -FilePath $tvnExe -ArgumentList '-run' -WorkingDirectory (Split-Path $tvnExe)
+
+          $deadline = (Get-Date).AddSeconds(60)
+          $vncProc = $null
+          while ((Get-Date) -lt $deadline) {
+            $vncProc = Get-Process -Name 'tvnserver' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($vncProc) { break }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $vncProc) {
+            # -run 不可用时退回"直接在当前会话启动 tvnserver.exe"（同为应用模式，同会话）。
+            Write-Host '::warning::tvnserver.exe -run 未产生进程，改为直接在当前会话启动 tvnserver.exe'
+            Start-Process -FilePath $tvnExe -WorkingDirectory (Split-Path $tvnExe) | Out-Null
+            $deadline = (Get-Date).AddSeconds(60)
+            while ((Get-Date) -lt $deadline) {
+              $vncProc = Get-Process -Name 'tvnserver' -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($vncProc) { break }
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $vncProc) {
+            throw 'TightVNC 无法在当前会话启动（应用模式不可用）；需改用便携版或在当前会话直接运行 winvnc，禁止回退到服务模式'
+          }
+          Write-Host ("tvnserver: PID={0} SessionId={1}（要求与 runner 同为 {2}）" -f $vncProc.Id, $vncProc.SessionId, $currentSession)
+          if ($vncProc.SessionId -ne $currentSession) {
+            throw "TightVNC 会话不一致（VNC=$($vncProc.SessionId), runner=$currentSession），窗口不会出现在 VNC 桌面"
+          }
+          "VNC_SESSION=$($vncProc.SessionId)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VNC_PID=$($vncProc.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
           # 确认 5900 真的在监听，否则后面的 noVNC 只会给出 "Connection refused"。
           $deadline = (Get-Date).AddSeconds(60)
           $connected = $false
@@ -170,7 +229,7 @@ jobs:
             }
           }
           if (-not $connected) { throw "TightVNC 未在 127.0.0.1:$env:VNC_PORT 监听" }
-          Write-Host "TightVNC 已监听 127.0.0.1:$env:VNC_PORT"
+          Write-Host "TightVNC 已监听 127.0.0.1:$env:VNC_PORT（同一会话 $currentSession）"
 
       - name: Install websockify + noVNC, serve on 6080
         shell: pwsh
@@ -231,120 +290,172 @@ jobs:
             Select-Object LocalAddress, LocalPort, OwningProcess |
             Format-Table -AutoSize | Out-String | Write-Host
 
-      - name: Create Cloudflare quick tunnel to noVNC
+      - name: Expose noVNC via tunnel (localhost.run first, cloudflared fallback)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $cloudflared = Join-Path $env:RUNNER_TEMP 'cloudflared.exe'
-          $cfUrl = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
-          Write-Host "下载 cloudflared: $cfUrl"
-          Invoke-WebRequest -Uri $cfUrl -OutFile $cloudflared -UseBasicParsing -TimeoutSec 600
-          Write-Host "cloudflared 大小: $((Get-Item $cloudflared).Length) bytes"
-          & $cloudflared --version
+          $target = "127.0.0.1:$env:NOVNC_PORT"
 
-          $cfLog = Join-Path $env:RUNNER_TEMP 'cloudflared.log'
-          "CLOUDFLARED_LOG=$cfLog" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-          # quick tunnel 不需要账号登录；--protocol http2 规避 runner 上 UDP/QUIC 被限的情况。
-          # --url 用 127.0.0.1 而不是 localhost：避免解析到 ::1 而 websockify 只监听 IPv4 导致源站 502。
-          function Start-Cloudflared {
-            if (Test-Path $cfLog) { Remove-Item $cfLog -Force -ErrorAction SilentlyContinue }
-            Start-Process -FilePath $cloudflared `
-              -ArgumentList @('tunnel', '--url', "http://127.0.0.1:$env:NOVNC_PORT", '--no-autoupdate',
-                              '--protocol', 'http2', '--loglevel', 'info', '--logfile', "`"$cfLog`"") `
-              -WindowStyle Hidden
+          # 公网自检：30 次 × 10 秒，返回最后一次 HTTP 状态码（200 即通过）。
+          function Test-PublicUrl([string]$Url) {
+            $code = -1
+            for ($i = 1; $i -le 30; $i++) {
+              try {
+                $resp = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 15
+                $code = [int]$resp.StatusCode
+              } catch {
+                if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode } else { $code = -1 }
+              }
+              Write-Host ("自检 #{0}: HTTP {1} <- {2}" -f $i, $code, $Url)
+              if ($code -eq 200) { break }
+              Start-Sleep -Seconds 10
+            }
+            return $code
           }
 
-          # 从 cloudflared 日志里解析 trycloudflare.com 公网地址。
-          function Wait-TunnelUrl([int]$TimeoutSeconds) {
-            $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-            while ((Get-Date) -lt $deadline) {
-              if (Test-Path $cfLog) {
-                $found = Select-String -Path $cfLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches -ErrorAction SilentlyContinue |
-                  ForEach-Object { $_.Matches } | ForEach-Object { $_.Value } | Select-Object -First 1
-                if ($found) { return $found }
-              }
-              Start-Sleep -Seconds 3
+          # 从隧道日志里抓第一个匹配的公网地址。
+          function Get-UrlFromLogs([string[]]$LogFiles, [string]$Pattern) {
+            foreach ($file in $LogFiles) {
+              if (-not $file -or -not (Test-Path $file)) { continue }
+              $found = Select-String -Path $file -Pattern $Pattern -AllMatches -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.Matches } | ForEach-Object { $_.Value } | Select-Object -First 1
+              if ($found) { return $found }
             }
             return $null
           }
 
-          Start-Cloudflared
-          $publicUrl = Wait-TunnelUrl 300
-          if (-not $publicUrl) {
-            Write-Host '===== cloudflared 日志 ====='
-            if (Test-Path $cfLog) { Get-Content $cfLog -Tail 120 }
-            throw '未能从 cloudflared 日志解析出 https://*.trycloudflare.com 公网地址'
+          function Dump-TunnelLogs {
+            foreach ($file in @($env:LOCALHOSTRUN_OUT, $env:LOCALHOSTRUN_ERR, $env:CLOUDFLARED_LOG,
+                               (Join-Path $env:RUNNER_TEMP 'websockify.err.log'),
+                               (Join-Path $env:RUNNER_TEMP 'websockify.out.log'))) {
+              if (-not $file) { continue }
+              Write-Host "===== $file ====="
+              if (Test-Path $file) { Get-Content $file -Tail 150 }
+            }
           }
-          Write-Host "公网地址: $publicUrl"
 
-          # 端到端自检：30 次 × 10 秒轮询公网 vnc.html，非 200 即失败（不再降级为 warning）。
-          # cloudflared 进程中途退出时重启一次（quick tunnel 重启会换新域名，需要重新解析）。
-          $checkUrl = "$publicUrl/vnc.html"
-          $httpCode = 0
-          $healthy = $false
-          $restarted = $false
-          for ($i = 1; $i -le 30; $i++) {
-            $cfProc = Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $cfProc) {
-              if ($restarted) {
-                Write-Host 'cloudflared 已退出且重启机会已用尽，停止自检'
-                break
-              }
-              Write-Host "::warning::cloudflared 进程已退出，重启一次（公网地址会变化）"
-              Start-Cloudflared
-              $restarted = $true
-              $newUrl = Wait-TunnelUrl 180
-              if ($newUrl) {
-                $publicUrl = $newUrl
-                $checkUrl = "$publicUrl/vnc.html"
-                Write-Host "新公网地址: $publicUrl"
-              }
-              Start-Sleep -Seconds 5
-              continue
+          $publicUrl = $null
+          $tunnelKind = $null
+          $httpCode = -1
+          $tunnelNote = ''
+          $sshOut = Join-Path $env:RUNNER_TEMP 'localhostrun.out.log'
+          $sshErr = Join-Path $env:RUNNER_TEMP 'localhostrun.err.log'
+          "LOCALHOSTRUN_OUT=$sshOut" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "LOCALHOSTRUN_ERR=$sshErr" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          # ---------- 首选：localhost.run 的 SSH 反向隧道（无需账号/密钥） ----------
+          $sshExe = $null
+          $sshCmd = Get-Command ssh -ErrorAction SilentlyContinue
+          if ($sshCmd) { $sshExe = $sshCmd.Source }
+          elseif (Test-Path (Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe')) {
+            $sshExe = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe'
+          }
+
+          if (-not $sshExe) {
+            $tunnelNote = 'ssh 客户端不存在，跳过 localhost.run'
+            Write-Host "::warning::$tunnelNote"
+          } else {
+            Remove-Item $sshOut, $sshErr -Force -ErrorAction SilentlyContinue
+            # -T 不分配终端；StrictHostKeyChecking=no + UserKnownHostsFile=NUL 避免首次连接卡在 yes/no；
+            # ServerAliveInterval=30 保活；-R 80:127.0.0.1:6080 把远端 80 端口反代到本机 websockify。
+            $sshArgs = @(
+              '-T',
+              '-o', 'StrictHostKeyChecking=no',
+              '-o', 'UserKnownHostsFile=NUL',
+              '-o', 'ServerAliveInterval=30',
+              '-R', "80:$target",
+              'nokey@localhost.run'
+            )
+            Write-Host ("启动 localhost.run: {0} {1}" -f $sshExe, ($sshArgs -join ' '))
+            $sshProc = Start-Process -FilePath $sshExe -ArgumentList $sshArgs `
+              -RedirectStandardOutput $sshOut -RedirectStandardError $sshErr `
+              -WindowStyle Hidden -PassThru
+            "SSH_PID=$($sshProc.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+            $deadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $deadline) {
+              $publicUrl = Get-UrlFromLogs @($sshOut, $sshErr) 'https://[a-z0-9-]+\.(?:localhost\.run|lhr\.life)'
+              if ($publicUrl) { break }
+              if ($sshProc.HasExited) { break }
+              Start-Sleep -Seconds 3
             }
 
-            try {
-              $resp = Invoke-WebRequest -Uri $checkUrl -UseBasicParsing -TimeoutSec 15
-              $httpCode = [int]$resp.StatusCode
-            } catch {
-              if ($_.Exception.Response) { $httpCode = [int]$_.Exception.Response.StatusCode } else { $httpCode = -1 }
+            if (-not $publicUrl) {
+              $tunnelNote = 'localhost.run 未在 120 秒内给出公网地址'
+              Write-Host "::warning::$tunnelNote，改用 cloudflared fallback"
+              if (-not $sshProc.HasExited) { Stop-Process -Id $sshProc.Id -Force -ErrorAction SilentlyContinue }
+            } else {
+              Write-Host "localhost.run 地址: $publicUrl"
+              $httpCode = Test-PublicUrl "$publicUrl/vnc.html"
+              if ($httpCode -eq 200) {
+                $tunnelKind = 'localhost.run'
+                $tunnelNote = 'localhost.run 自检通过'
+              } else {
+                $tunnelNote = "localhost.run 自检 HTTP $httpCode"
+                Write-Host "::warning::$tunnelNote，改用 cloudflared fallback"
+                if (-not $sshProc.HasExited) { Stop-Process -Id $sshProc.Id -Force -ErrorAction SilentlyContinue }
+                $publicUrl = $null
+                $httpCode = -1
+              }
             }
-            Write-Host ("自检 #{0}: HTTP {1} <- {2}" -f $i, $httpCode, $checkUrl)
-            if ($httpCode -eq 200) { $healthy = $true; break }
-            Start-Sleep -Seconds 10
+          }
+
+          # ---------- Fallback：cloudflared quick tunnel ----------
+          if (-not $publicUrl) {
+            $cloudflared = Join-Path $env:RUNNER_TEMP 'cloudflared.exe'
+            $cfUrl = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
+            Write-Host "下载 cloudflared: $cfUrl"
+            Invoke-WebRequest -Uri $cfUrl -OutFile $cloudflared -UseBasicParsing -TimeoutSec 600
+            Write-Host "cloudflared 大小: $((Get-Item $cloudflared).Length) bytes"
+            & $cloudflared --version
+
+            $cfLog = Join-Path $env:RUNNER_TEMP 'cloudflared.log'
+            "CLOUDFLARED_LOG=$cfLog" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            if (Test-Path $cfLog) { Remove-Item $cfLog -Force }
+            # quick tunnel 不需要账号登录；--protocol http2 规避 runner 上 UDP/QUIC 被限的情况；
+            # --url 用 127.0.0.1 避免 localhost 解析到 ::1 而 websockify 只监听 IPv4。
+            Start-Process -FilePath $cloudflared `
+              -ArgumentList @('tunnel', '--url', "http://$target", '--no-autoupdate',
+                              '--protocol', 'http2', '--loglevel', 'info', '--logfile', "`"$cfLog`"") `
+              -WindowStyle Hidden
+
+            $deadline = (Get-Date).AddSeconds(180)
+            while ((Get-Date) -lt $deadline) {
+              $publicUrl = Get-UrlFromLogs @($cfLog) 'https://[a-z0-9-]+\.trycloudflare\.com'
+              if ($publicUrl) { break }
+              Start-Sleep -Seconds 3
+            }
+            if (-not $publicUrl) {
+              Dump-TunnelLogs
+              throw 'localhost.run 与 cloudflared 都未能给出公网地址'
+            }
+            Write-Host "cloudflared 地址: $publicUrl"
+            $tunnelKind = 'cloudflared'
+            $httpCode = Test-PublicUrl "$publicUrl/vnc.html"
+            if ($httpCode -ne 200) {
+              Dump-TunnelLogs
+              throw "公网自检失败: $publicUrl/vnc.html 30 次轮询后仍非 200（最后一次 HTTP $httpCode）"
+            }
+            $tunnelNote = "cloudflared 自检通过（降级；$tunnelNote）"
           }
 
           $checkedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
-          $cfProcessState = if (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue) { 'running' } else { 'exited' }
-          $wsProcessState = 'unknown'
-          if ($env:WS_PID) {
-            $wsProcessState = if (Get-Process -Id ([int]$env:WS_PID) -ErrorAction SilentlyContinue) { "running (PID=$env:WS_PID)" } else { "exited (PID=$env:WS_PID)" }
-          }
-          $restartNote = if ($restarted) { 'cloudflared 曾重启一次，URL 为重启后的地址' } else { 'cloudflared 未重启' }
+          $cfState = if (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue) { 'running' } else { 'not-running' }
+          $sshState = if ($env:SSH_PID -and (Get-Process -Id ([int]$env:SSH_PID) -ErrorAction SilentlyContinue)) { "running (PID=$env:SSH_PID)" } else { 'not-running' }
+          $wsState = if ($env:WS_PID -and (Get-Process -Id ([int]$env:WS_PID) -ErrorAction SilentlyContinue)) { "running (PID=$env:WS_PID)" } else { 'not-running' }
 
           "PUBLIC_URL=$publicUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_KIND=$tunnelKind" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "HEALTH_HTTP_CODE=$httpCode" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "HEALTH_CHECKED_AT=$checkedAt" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "TUNNEL_CF_STATE=$cfProcessState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "TUNNEL_WS_STATE=$wsProcessState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "TUNNEL_RESTART_NOTE=$restartNote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_SSH_STATE=$sshState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_CF_STATE=$cfState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_WS_STATE=$wsState" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TUNNEL_NOTE=$tunnelNote" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-          Write-Host ("自检结果: HTTP {0} @ {1}；cloudflared={2}；websockify={3}；{4}" -f `
-            $httpCode, $checkedAt, $cfProcessState, $wsProcessState, $restartNote)
-
-          if (-not $healthy) {
-            Write-Host '===== cloudflared 日志 ====='
-            if (Test-Path $cfLog) { Get-Content $cfLog -Tail 150 }
-            foreach ($name in @('websockify.err.log', 'websockify.out.log')) {
-              $path = Join-Path $env:RUNNER_TEMP $name
-              Write-Host "===== $name ====="
-              if (Test-Path $path) { Get-Content $path -Tail 100 }
-            }
-            throw "公网自检失败: $checkUrl 30 次轮询后仍非 200（最后一次 HTTP $httpCode）"
-          }
-          Write-Host "公网链路自检通过: $checkUrl"
+          Write-Host ("隧道就绪: {0} -> {1}；自检 HTTP {2} @ {3}；ssh={4}；cloudflared={5}；websockify={6}；{7}" -f `
+            $tunnelKind, "$publicUrl/vnc.html", $httpCode, $checkedAt, $sshState, $cfState, $wsState, $tunnelNote)
 
       - name: Launch EasyMovie.Client on the desktop
         shell: pwsh
@@ -383,15 +494,17 @@ jobs:
           $vncProc = Get-Process -Name 'tvnserver' -ErrorAction SilentlyContinue | Select-Object -First 1
           Write-Host ("EasyMovie.Client: PID={0} SessionId={1} 响应={2} 窗口标题='{3}'" -f `
             $app.Id, $app.SessionId, $app.Responding, $title)
-          if ($vncProc) {
-            Write-Host ("tvnserver: PID={0} SessionId={1}" -f $vncProc.Id, $vncProc.SessionId)
-            if ($vncProc.SessionId -ne $app.SessionId) {
-              # 会话不一致时 noVNC 看到的是另一个桌面（通常为空白），这条诊断是排查该类问题的关键线索。
-              Write-Host "::warning::EasyMovie 与 TightVNC 不在同一 Windows 会话，noVNC 可能看不到应用窗口"
-            }
-          } else {
-            Write-Host '::warning::未找到 tvnserver 进程（服务模式可能以其它名称承载）'
+          "APP_SESSION=$($app.SessionId)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "APP_PID=$($app.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          if (-not $vncProc) {
+            throw '未找到当前会话的 tvnserver 进程，VNC 无法显示应用窗口'
           }
+          Write-Host ("tvnserver: PID={0} SessionId={1}" -f $vncProc.Id, $vncProc.SessionId)
+          if ($vncProc.SessionId -ne $app.SessionId) {
+            # 会话不一致意味着 noVNC 看到的是另一个桌面（通常空白），演示必然失败，直接报错。
+            throw "EasyMovie(Session $($app.SessionId)) 与 TightVNC(Session $($vncProc.SessionId)) 不在同一 Windows 会话"
+          }
+          Write-Host "会话校验通过: 应用与 VNC 同在 Session $($app.SessionId)"
 
           $startupLog = Join-Path (Split-Path $exe) 'logs\startup.log'
           if (Test-Path $startupLog) {
@@ -418,23 +531,29 @@ jobs:
             "公网地址: $entry",
             "VNC 密码: $password",
             '',
-            "TightVNC 端口: 127.0.0.1:$env:VNC_PORT （仅本机监听，经 cloudflared 暴露）",
+            "隧道类型: $($env:TUNNEL_KIND)",
+            "TightVNC 端口: 127.0.0.1:$env:VNC_PORT （仅本机监听）",
             "noVNC/websockify: 127.0.0.1:$env:NOVNC_PORT",
-            "cloudflared 回源: http://127.0.0.1:$env:NOVNC_PORT",
+            "隧道回源: http://127.0.0.1:$env:NOVNC_PORT",
+            '',
+            '会话:',
+            "  VNC (tvnserver): Session $($env:VNC_SESSION)",
+            "  EasyMovie.Client: Session $($env:APP_SESSION)",
             '',
             '自检结果:',
             "  HTTP: $($env:HEALTH_HTTP_CODE)（200 为通过）",
             "  时间: $($env:HEALTH_CHECKED_AT)",
-            "  cloudflared 进程: $($env:TUNNEL_CF_STATE)",
-            "  websockify 进程: $($env:TUNNEL_WS_STATE)",
-            "  备注: $($env:TUNNEL_RESTART_NOTE)",
+            "  ssh: $($env:TUNNEL_SSH_STATE)",
+            "  cloudflared: $($env:TUNNEL_CF_STATE)",
+            "  websockify: $($env:TUNNEL_WS_STATE)",
+            "  备注: $($env:TUNNEL_NOTE)",
             '',
             "分支: ${{ github.ref_name }}",
             "提交: ${{ github.sha }}",
             "运行: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
             '',
             '说明: 该地址与密码仅本次 runner 生命周期内有效（job 结束后 runner 销毁）。',
-            '安全提示: quick tunnel 为公网地址，持有地址和密码即可操作该桌面；请勿在会话中登录真实账号。'
+            '安全提示: 公网隧道地址 + 密码即可操作该桌面；请勿在会话中登录真实账号或处理敏感数据。'
           )
           $accessFile = Join-Path $accessDir 'access.txt'
           $lines | Set-Content -Path $accessFile -Encoding utf8
@@ -481,9 +600,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          Write-Host '===== cloudflared 日志（尾部） ====='
-          if ($env:CLOUDFLARED_LOG -and (Test-Path $env:CLOUDFLARED_LOG)) {
-            Get-Content $env:CLOUDFLARED_LOG -Tail 150
+          foreach ($label in @('LOCALHOSTRUN_OUT', 'LOCALHOSTRUN_ERR', 'CLOUDFLARED_LOG')) {
+            $file = [Environment]::GetEnvironmentVariable($label)
+            Write-Host "===== $label ====="
+            if ($file -and (Test-Path $file)) { Get-Content $file -Tail 150 } else { Write-Host '(无日志)' }
           }
           foreach ($name in @('websockify.err.log', 'websockify.out.log')) {
             $path = Join-Path $env:RUNNER_TEMP $name
@@ -494,7 +614,7 @@ jobs:
           Write-Host '===== EasyMovie logs/startup.log ====='
           if (Test-Path $startupLog) { Get-Content $startupLog -Tail 200 }
           Write-Host '===== 进程/服务状态 ====='
-          Get-Process -Name 'EasyMovie.Client', 'tvnserver', 'python', 'cloudflared' -ErrorAction SilentlyContinue |
+          Get-Process -Name 'EasyMovie.Client', 'tvnserver', 'python', 'cloudflared', 'ssh' -ErrorAction SilentlyContinue |
             Select-Object Name, Id, SessionId | Format-Table -AutoSize | Out-String | Write-Host
           Get-Service -Name 'tvnserver' -ErrorAction SilentlyContinue | Select-Object Name, Status |
             Format-Table -AutoSize | Out-String | Write-Host
