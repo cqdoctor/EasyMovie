@@ -51,16 +51,29 @@ jobs:
           -o publish/live-demo
 
       - name: Prepare desktop (no sleep, no screensaver)
+        # 本步只做桌面环境的最佳努力准备与诊断；任何失败都不得阻断后续 VNC/隧道/启动流程。
+        continue-on-error: true
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           # 演示期间不希望桌面因空闲而息屏/锁屏，否则 noVNC 里看到的是锁屏界面。
+          # powercfg / query 是原生 exe：GitHub 的 pwsh 包装器会用最后一条原生命令的
+          # $LASTEXITCODE 作为整步退出码（query session 在无交互会话时常返回非零），
+          # 因此每条诊断命令后都把 $LASTEXITCODE 兜底为 0。
           powercfg /change monitor-timeout-ac 0
+          $LASTEXITCODE = 0
           powercfg /change standby-timeout-ac 0
-          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'ScreenSaveActive' -Value '0'
-          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'ScreenSaveTimeOut' -Value '0'
+          $LASTEXITCODE = 0
+          try {
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'ScreenSaveActive' -Value '0'
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'ScreenSaveTimeOut' -Value '0'
+          } catch {
+            Write-Host "屏幕保护设置失败（不影响演示）: $($_.Exception.Message)"
+          }
           Write-Host "当前进程会话: $((Get-Process -Id $PID).SessionId)"
           query session
+          $LASTEXITCODE = 0
+          Write-Host '桌面准备/诊断完成（本步失败不影响后续流程）'
 
       - name: Install TightVNC (silent MSI, random password, port 5900)
         shell: pwsh
