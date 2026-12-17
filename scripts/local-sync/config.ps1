@@ -4,11 +4,11 @@
 # 不要在这里长期改配置：watch.ps1 会周期性 git pull，本文件的本地改动属于“未提交改动”，
 # 会让自动拉取被整体跳过。需要覆盖时使用用户级环境变量（登出重登后依然有效，计划任务也能读到）：
 #   setx EASYMOVIE_DEV_PATH   "D:\EasyMovie-dev"
-#   setx EASYMOVIE_DEV_BRANCH "trae/skin-three-a-b-c"
+#   setx EASYMOVIE_DEV_BRANCH "main"
 
 $RepoUrl = 'https://github.com/cqdoctor/EasyMovie.git'
 
-$Branch = 'trae/skin-three-a-b-c'
+$Branch = 'main'
 if ($env:EASYMOVIE_DEV_BRANCH) { $Branch = $env:EASYMOVIE_DEV_BRANCH }
 
 $LocalPath = Join-Path $env:USERPROFILE 'EasyMovie-dev'

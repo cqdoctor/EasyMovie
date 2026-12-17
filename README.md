@@ -226,10 +226,10 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 
 ### Local auto-sync (Windows)
 
-`scripts/local-sync/` keeps a development checkout pulling, building and relaunching automatically; it never runs `git push` and never edits business code. See [scripts/local-sync/README.md](scripts/local-sync/README.md) for the full flow. One-time install in PowerShell 7:
+`scripts/local-sync/` keeps a development checkout pulling, building and relaunching automatically; it never runs `git push` and never edits business code. It tracks `main` by default; set `EASYMOVIE_DEV_BRANCH` to override. See [scripts/local-sync/README.md](scripts/local-sync/README.md) for the full flow. One-time install in PowerShell 7:
 
 ```powershell
-irm https://raw.githubusercontent.com/cqdoctor/EasyMovie/trae/skin-three-a-b-c/scripts/local-sync/setup.ps1 | iex
+irm https://raw.githubusercontent.com/cqdoctor/EasyMovie/main/scripts/local-sync/setup.ps1 | iex
 ```
 
 ### Diagnostic switches

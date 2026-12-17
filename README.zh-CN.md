@@ -226,10 +226,10 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 
 ### 本地自动同步（Windows）
 
-`scripts/local-sync/` 让本机开发副本自动拉取、编译并重启客户端，不会执行 `git push`，也不改业务代码；完整流程见 [scripts/local-sync/README.md](scripts/local-sync/README.md)。在 PowerShell 7 中一次性安装：
+`scripts/local-sync/` 让本机开发副本自动拉取、编译并重启客户端，不会执行 `git push`，也不改业务代码；默认跟踪 `main`，可用 `EASYMOVIE_DEV_BRANCH` 覆盖。完整流程见 [scripts/local-sync/README.md](scripts/local-sync/README.md)。在 PowerShell 7 中一次性安装：
 
 ```powershell
-irm https://raw.githubusercontent.com/cqdoctor/EasyMovie/trae/skin-three-a-b-c/scripts/local-sync/setup.ps1 | iex
+irm https://raw.githubusercontent.com/cqdoctor/EasyMovie/main/scripts/local-sync/setup.ps1 | iex
 ```
 
 ### 诊断开关
