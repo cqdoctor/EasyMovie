@@ -8,7 +8,7 @@
 ![WPF](https://img.shields.io/badge/WPF-Material_Design_5.2-68217A)
 ![SQLite](https://img.shields.io/badge/SQLite-EF_Core_9-003B57?logo=sqlite)
 ![Player](https://img.shields.io/badge/Player-LibVLCSharp_3.9.3-orange)
-![Tests](https://img.shields.io/badge/Tests-752-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-CI-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ## 📥 快速下载
@@ -131,7 +131,7 @@
 
 | 组成 | 位置 |
 |---|---|
-| 词典 | `EasyMovie.Client/Strings/Strings.zh-CN.xaml` 与 `Strings.en-US.xaml`（各 752 条，键集完全一致） |
+| 词典 | `EasyMovie.Client/Strings/Strings.zh-CN.xaml` 与 `Strings.en-US.xaml`（各 754 条，键集完全一致） |
 | 取词 | XAML 用 `{DynamicResource 键}`，代码用 `LanguageManager.GetString("键")` |
 | 格式串 | 含 `{0}` 的键只能由代码 `string.Format` 使用——在 XAML 里引用会抛 `FormatException` |
 
@@ -153,7 +153,7 @@
 | 数据库 | SQLite + EF Core 9（code-first，幂等手写迁移） |
 | CSV | CsvHelper 33 |
 | 日志 | Serilog 4.2 |
-| 测试 | xUnit + Moq + FluentAssertions（752 例） |
+| 测试 | xUnit + Moq + FluentAssertions（数量以 `dotnet test` 输出为准） |
 
 ## 📁 项目结构
 
@@ -179,8 +179,8 @@ EasyMovie/
 │   ├── ImportExport/       # CSV / JSON 导入导出
 │   ├── MovieApi/           # 豆瓣 / TMDB / OMDb / 1905 / 猫眼 / 百度百科 客户端 + 本地缓存
 │   └── AIChat/             # 大模型客户端（OpenAI 兼容，流式）
-├── EasyMovie.Tests/        # Core 与数据层测试（694）
-├── EasyMovie.Client.Tests/ # 客户端测试，STA + UseWPF（58）
+├── EasyMovie.Tests/        # Core 与数据层测试
+├── EasyMovie.Client.Tests/ # 客户端测试，STA + UseWPF
 ├── EasyMovie.BackfillRunner/ # 独立的评分/元数据回填命令行
 ├── MovieListHeadlessTest/  # 无头宿主：实例化真实视图，驱动加载/翻页/切视图，并守卫本地化
 └── acceptance/             # 审计工具（本地化扫描、快照与对比脚本）

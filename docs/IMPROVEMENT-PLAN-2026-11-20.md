@@ -8,6 +8,20 @@
 
 ---
 
+## 0. 实施状态跟踪（2026-12-14 更新，main 实测）
+
+| 批次 | 状态 | 落在 main 的交付物 | 证据 |
+|---|---|---|---|
+| M1 观看状态语义修正 | ✅ 完成 | `EasyMovie.Core/Services/WatchCompletionPolicy.cs`、`EasyMovie.Data/WatchCompletionService.cs`、播放器 `TimeChanged`/`EndReached` 接入、点击播放不再写已看 | `WatchCompletionPolicyTests`、`WatchCompletionServiceTests` |
+| M2 关系图查询加固 | ✅ 完成 | `EasyMovie.Core/Models/MovieRelationItem.cs`、`EasyMovie.Data/MovieRelationQueryService.cs`、关系图海报按 Id 读 PosterCache、空库/无关联提示 | `MovieRelationQueryTests`（旧查询等价、无 BLOB、空库、300×8 规模） |
+| M3 编译保护与文档基线 | ✅ 完成 | BackfillRunner 移除宽泛 NoWarn（复验 0 告警）；README 去掉固定测试数；旧方案归档；竞品文档清理无来源数字；本节状态表 | `dotnet build`、`dotnet test`、`acceptance/i18n-audit.js` |
+| 真实 GUI 播放验收 | ⏳ 待人工 | 见 §15.5 三项 | 需 Windows + 界面环境 |
+
+> 说明：§15 记录的是 2026-11-20 在 `feature/watch-reliability-relation-query` 分支上的自述结果；
+> 该分支后来被改写，M1/M2 交付物未进入 main。上表是 main 上重新实现并实测后的状态。
+
+---
+
 ## 1. 计划目标
 
 本计划把审计报告的建议拆成可逐批验收的工程任务，核心目标不是继续增加页面，而是：
@@ -578,6 +592,9 @@ Movie（内容身份）
 ## 15. 实施状态（2026-11-20 更新）
 
 > 本节在第一批实施完成后回填，记录真实执行结果、证据路径与未验证边界。历史数字以本节证据为准。
+>
+> ⚠️ **历史记录（2026-12-14 注）**：本节对应 `feature/watch-reliability-relation-query` 分支上的结果，
+> 该分支已被改写，所列 M1/M2/M3 交付物当时并未进入 main；main 的当前状态以 §0 为准。
 
 ### 15.1 批次结论
 

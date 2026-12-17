@@ -1179,28 +1179,29 @@ public partial class MovieListView : UserControl
             var movie = await _movieService.GetByIdAsync(id);
             if (movie != null)
             {
-                movie.WatchStatus = movie.WatchStatus switch
+                var nextStatus = movie.WatchStatus switch
                 {
                     WatchStatus.NotWatched => WatchStatus.WantToWatch,
                     WatchStatus.WantToWatch => WatchStatus.Watched,
                     WatchStatus.Watched => WatchStatus.NotWatched,
                     _ => WatchStatus.NotWatched
                 };
-                if (movie.WatchStatus == WatchStatus.Watched) movie.WatchDate = DateTime.Today;
-                else movie.WatchDate = null;
-                await _movieService.UpdateAsync(movie);
-                // 切换到已看时自动添加观影记录
-                if (movie.WatchStatus == WatchStatus.Watched)
+
+                if (nextStatus == WatchStatus.Watched)
                 {
-                    var existingLog = await _context.WatchLogs
-                        .AnyAsync(w => w.MovieId == movie.Id && w.WatchDate.Date == DateTime.Today);
-                    if (!existingLog)
-                    {
-                        _context.WatchLogs.Add(new WatchLog { MovieId = movie.Id, WatchDate = DateTime.Today });
-                        await _context.SaveChangesAsync();
-                        _context.ChangeTracker.Clear();
-                    }
+                    // 手动标记已看：与播放完成共用同一落库口径（已看 + 当日仅一条 WatchLog），
+                    // 只写目标列，不再整实体 Update（避免把海报 BLOB 回写一遍）。
+                    await new WatchCompletionService(_context).CompleteAsync(id, DateTime.Today);
+                    movie.WatchStatus = WatchStatus.Watched;
+                    movie.WatchDate = DateTime.Today;
                 }
+                else
+                {
+                    if (!await _movieService.SetWatchStatusAsync(id, nextStatus, null)) return;
+                    movie.WatchStatus = nextStatus;
+                    movie.WatchDate = null;
+                }
+
                 tb.Text = movie.WatchStatus switch
                 {
                     WatchStatus.NotWatched => LanguageManager.GetString("MovieLib_NotWatched"),
@@ -1228,29 +1229,9 @@ public partial class MovieListView : UserControl
         if (string.IsNullOrEmpty(m.FilePath)) { AppMessageBox.ShowInfo(LanguageManager.GetString("Msg_NoFilePath"), LanguageManager.GetString("Msg_Hint")); return; }
         if (!File.Exists(m.FilePath)) { AppMessageBox.ShowWarning(string.Format(LanguageManager.GetString("Msg_FileNotFound"), m.FilePath), LanguageManager.GetString("Msg_Hint")); return; }
 
-        // 每次播放都标记为已看并更新观影日期。
-        // 用定点更新取代 UpdateAsync(全实体)：后者用 Movies.Update() 标脏全部列，
-        // 等于每次播放都要把 86KB 海报整体回写一遍。现在只写 WatchStatus / WatchDate / UpdatedAt。
-        // 注意：m 是本 context 的跟踪实体，定点更新会直接改到它身上，
-        // 下方 ShowMovieDetail(m) 与内存状态因此自动同步；这里再显式赋值一次，
-        // 是为了在 m 未被跟踪（退化路径）时 UI 也拿到正确状态。
-        await _movieService.SetWatchStatusAsync(id, WatchStatus.Watched, DateTime.Today);
-        m.WatchStatus = WatchStatus.Watched;
-        m.WatchDate = DateTime.Today;
-
-        // 每次播放都添加观影记录，日历可显示
-        var existingLog = await _context.WatchLogs
-            .AnyAsync(w => w.MovieId == m.Id && w.WatchDate.Date == DateTime.Today);
-        if (!existingLog)
-        {
-            _context.WatchLogs.Add(new WatchLog { MovieId = m.Id, WatchDate = DateTime.Today });
-            await _context.SaveChangesAsync();
-            // 播放前 _movieService.UpdateAsync 曾把含 PosterData 的 Movie 实体挂进跟踪器，
-            // 写完后立即清空，避免长期存活的 _context 把整部片的海报常驻内存。
-            _context.ChangeTracker.Clear();
-        }
-        await LoadMoviesAsync();
-
+        // 播放 ≠ 看完：这里只做存在性检查并启动播放器，不再写 WatchStatus / WatchLog。
+        // 已看状态与观影记录改由播放器在「播放到 90% 或 EndReached」时经
+        // WatchCompletionService 幂等落库；打开两秒就退出不会污染观看数据。
         _mainWindow?.ShowMovieDetail(m);
         VideoPlayerHelper.Play(m);
     }
@@ -1383,12 +1364,46 @@ public partial class MovieListView : UserControl
                     }
                 }
 
+                // 类型 → 标签：OMDb/TMDB/豆瓣返回的类型在这里落成 MovieTags。
+                // 这是「存量影片打标」的入口；只做增量合并，绝不覆盖用户手工标签。
+                var tagsChanged = false;
+                if (info.Genres is { Count: > 0 })
+                {
+                    try
+                    {
+                        var newTagIds = new List<int>();
+                        foreach (var genreName in info.Genres
+                                     .Where(g => !string.IsNullOrWhiteSpace(g))
+                                     .Distinct(StringComparer.Ordinal))
+                        {
+                            try { newTagIds.Add((await _tagService.GetOrCreateByNameAsync(genreName)).Id); }
+                            catch (ArgumentException) { /* 非法类型名跳过，不让整部影片的刷新失败 */ }
+                        }
+
+                        if (newTagIds.Count > 0)
+                        {
+                            var existingTags = await _tagService.GetTagsForMovieAsync(m.Id);
+                            var existingIds = existingTags.Select(t => t.Id).ToHashSet();
+                            var mergedIds = existingIds.Concat(newTagIds).Distinct().ToList();
+                            if (mergedIds.Count > existingIds.Count)
+                            {
+                                await _movieService.SetTagsAsync(m.Id, mergedIds);
+                                tagsChanged = true;
+                            }
+                        }
+                    }
+                    catch (Exception ex) { Log.Error(ex, "MovieListView 操作异常"); }
+                }
+
                 if (updated) { await _movieService.UpdateAsync(m);
                     // UpdateAsync 会把含 PosterData 的实体挂到 View 长期存活的 _context 上；
                     // 单部抓取完成后立即清空跟踪，避免海报常驻内存（与批量路径一致）。
                     _context.ChangeTracker.Clear();
                     _mainWindow?.ShowMovieDetail(m); await LoadMoviesAsync(); await RefreshCategoryFilterAsync(); _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_UpdatedStatus"), source, m.Title)); }
                 else if (!wasIncomplete) _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_NoUpdateNeeded"), m.Title));
+
+                // 仅类型标签有新增（其它字段无变化）时也要刷新详情面板，让标签立即可见。
+                if (tagsChanged && !updated) _mainWindow?.ShowMovieDetail(m);
             }
             catch (OperationCanceledException) { _mainWindow?.SetStatus(LanguageManager.GetString("Lib_SearchTimeout"), false); await Task.Delay(3000); }
             catch (Exception ex) { _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_FetchFailedStatus"), ex.Message)); }
@@ -1427,6 +1442,8 @@ public partial class MovieListView : UserControl
         var updatedMovies = new List<Movie>();
         var updateLock = new object();
         var pendingCategoryNames = new Dictionary<int, string>();
+        // 并发阶段只收集类型名，标签解析/落库统一放到 WhenAll 之后串行执行（与分类同一策略）。
+        var pendingGenreNames = new Dictionary<int, List<string>>();
 
         // 配置了豆瓣 Cookie 时中文电影会走豆瓣（500ms 限流），并发不宜过高；否则 TMDB 可高并发
         var semaphore = new SemaphoreSlim(string.IsNullOrEmpty(cookie) ? 10 : 3);
@@ -1548,6 +1565,17 @@ public partial class MovieListView : UserControl
                 }
             }
 
+            // OMDb/TMDB/豆瓣的类型在此收集，稍后串行落成标签（存量影片打标通路）。
+            if (info.Genres is { Count: > 0 })
+            {
+                var genres = info.Genres
+                    .Where(g => !string.IsNullOrWhiteSpace(g))
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+                if (genres.Count > 0)
+                    lock (updateLock) { pendingGenreNames[m.Id] = genres; }
+            }
+
             lock (updateLock) { updatedMovies.Add(m); }
             Interlocked.Increment(ref done);
         });
@@ -1602,6 +1630,32 @@ public partial class MovieListView : UserControl
                 (doneInSave, totalToSave) =>
                     _mainWindow?.Dispatcher.BeginInvoke(() =>
                         _mainWindow?.SetStatus(string.Format(LanguageManager.GetString("Lib_SavingProgress"), doneInSave, totalToSave), true)));
+
+            // 类型标签：影片字段落库后串行写入（GetOrCreateByNameAsync 自带进程内串行闸门）。
+            // SetTagsAsync 是「替换」语义，这里先与既有标签取并集，避免覆盖用户手工标签。
+            if (pendingGenreNames.Count > 0)
+            {
+                foreach (var (movieId, genreNames) in pendingGenreNames)
+                {
+                    try
+                    {
+                        var tagIds = new List<int>();
+                        foreach (var genreName in genreNames)
+                        {
+                            try { tagIds.Add((await _tagService.GetOrCreateByNameAsync(genreName)).Id); }
+                            catch (ArgumentException) { /* 非法类型名跳过 */ }
+                        }
+                        if (tagIds.Count == 0) continue;
+
+                        var existingTags = await _tagService.GetTagsForMovieAsync(movieId);
+                        var existingIds = existingTags.Select(t => t.Id).ToHashSet();
+                        var mergedIds = existingIds.Concat(tagIds).Distinct().ToList();
+                        if (mergedIds.Count > existingIds.Count)
+                            await _movieService.SetTagsAsync(movieId, mergedIds);
+                    }
+                    catch (Exception ex) { Log.Error(ex, $"批量类型标签写入失败: MovieId={movieId}"); }
+                }
+            }
         }
 
         _mainWindow?.SetStatus(quotaSkipped > 0

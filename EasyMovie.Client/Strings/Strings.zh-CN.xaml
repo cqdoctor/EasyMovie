@@ -492,6 +492,8 @@
     <sys:String x:Key="Relation_GenreLabel">类型</sys:String>
     <sys:String x:Key="Relation_CountryLabel">国家</sys:String>
     <sys:String x:Key="Relation_DecadeLabel">年代</sys:String>
+    <sys:String x:Key="Relation_EmptyLibrary">电影库还是空的。导入影片后，这里会按导演、演员、类型等关系自动构图。</sys:String>
+    <sys:String x:Key="Relation_NoLinks">当前筛选下没有可展示的关联。试试勾选更多关系类型，或把关联数筛选降到「全部」。</sys:String>
     <sys:String x:Key="Settings_CatTagHint">管理电影的分类和标签，分类为层级结构（如国家），标签为灵活标记（如科幻、经典）。</sys:String>
     <sys:String x:Key="Settings_ManageCatTag">管理分类与标签</sys:String>
     <sys:String x:Key="CatTag_CustomColor">自定义颜色</sys:String>

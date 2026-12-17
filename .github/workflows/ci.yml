@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一分支/PR 只保留最新一次校验，避免排队跑过时提交。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore EasyMovie.sln
+
+      - name: Build (Debug)
+        run: dotnet build EasyMovie.sln -c Debug --no-restore -p:BuildInParallel=false
+
+      - name: Test (Core / Data / Tools)
+        run: >
+          dotnet test EasyMovie.Tests/EasyMovie.Tests.csproj
+          -c Debug --no-build
+          --logger "trx;LogFileName=core-tests.trx"
+          --results-directory TestResults/core
+
+      - name: Test (Client)
+        run: >
+          dotnet test EasyMovie.Client.Tests/EasyMovie.Client.Tests.csproj
+          -c Debug --no-build
+          --logger "trx;LogFileName=client-tests.trx"
+          --results-directory TestResults/client
+
+      # 语言键完整性门禁：任何 DynamicResource/GetString 缺键或中英键集不一致都会以非 0 退出。
+      - name: i18n audit
+        run: node acceptance/i18n-audit.js
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore

@@ -479,6 +479,8 @@
     <sys:String x:Key="Relation_GenreLabel">Genre</sys:String>
     <sys:String x:Key="Relation_CountryLabel">Country</sys:String>
     <sys:String x:Key="Relation_DecadeLabel">Decade</sys:String>
+    <sys:String x:Key="Relation_EmptyLibrary">Your library is empty. Import movies and this graph will connect them by director, cast, genre and more.</sys:String>
+    <sys:String x:Key="Relation_NoLinks">No relationships match the current filters. Try enabling more relation types, or set the link filter to All.</sys:String>
     <sys:String x:Key="Settings_CatTagHint">Manage movie categories and tags. Categories are hierarchical (e.g. country), tags are flexible labels (e.g. sci-fi, classic).</sys:String>
     <sys:String x:Key="Settings_ManageCatTag">Manage Categories &amp; Tags</sys:String>
     <sys:String x:Key="CatTag_CustomColor">Custom Color</sys:String>

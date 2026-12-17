@@ -73,6 +73,19 @@
                     </Canvas.RenderTransform>
                 </Canvas>
 
+                <!-- 空态提示：空库 / 当前筛选无关联。加载完成前保持隐藏，避免闪一下 -->
+                <Border x:Name="EmptyHint" Visibility="Collapsed"
+                        Background="#CC2A2A2A" CornerRadius="8" Padding="28,20"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsHitTestVisible="False">
+                    <StackPanel MaxWidth="440">
+                        <materialDesign:PackIcon Kind="Graph" Width="38" Height="38"
+                                                 Foreground="#7C4DFF" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock x:Name="EmptyHintText" TextWrapping="Wrap" TextAlignment="Center"
+                                   FontSize="13" Foreground="#DDDDDD" />
+                    </StackPanel>
+                </Border>
+
                 <!-- 图例 -->
                 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
                         Margin="12" Background="#C0303030" CornerRadius="6" Padding="10,8">
