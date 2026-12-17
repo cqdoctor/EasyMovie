@@ -80,7 +80,7 @@
                         IsHitTestVisible="False">
                     <StackPanel MaxWidth="440">
                         <materialDesign:PackIcon Kind="Graph" Width="38" Height="38"
-                                                 Foreground="#7C4DFF" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}" HorizontalAlignment="Center" Margin="0,0,0,10" />
                         <TextBlock x:Name="EmptyHintText" TextWrapping="Wrap" TextAlignment="Center"
                                    FontSize="13" Foreground="#DDDDDD" />
                     </StackPanel>
