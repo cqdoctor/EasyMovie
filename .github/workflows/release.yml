@@ -21,6 +21,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Theme audit (no hardcoded brand colour in UI chrome)
+        run: node acceptance/theme-audit.js
+
       - name: Restore
         run: dotnet restore EasyMovie.sln
 

@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:conv="clr-namespace:EasyMovie.Client.Converters"
+             xmlns:controls="clr-namespace:EasyMovie.Client.Controls"
              xmlns:behaviors="clr-namespace:EasyMovie.Client.Behaviors"
              mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="900"
@@ -17,9 +18,11 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="8,2,8,12">
 
-            <!-- 问候语 + 随机推荐 -->
-            <Border CornerRadius="10" Padding="14,10" Margin="0,0,0,8"
-                    Background="{DynamicResource MaterialDesignCardBackground}">
+            <!-- 问候语 + 随机推荐（皮肤 hero：B 为主色实底白字，A/C 为浅底深字） -->
+            <Border CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="14,10" Margin="0,0,0,8"
+                    BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                    Effect="{DynamicResource Skin.CardShadow}"
+                    Background="{DynamicResource Skin.HeroBackgroundBrush}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -28,13 +31,14 @@
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="GreetingText" FontSize="22" FontWeight="Bold"
-                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                       FontFamily="{DynamicResource Skin.DisplayFontFamily}"
+                                       Foreground="{DynamicResource Skin.HeroForegroundBrush}"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="GreetingEmoji" Text="☀️" FontSize="20"
                                        VerticalAlignment="Center" Margin="6,0,0,0" />
                         </StackPanel>
                         <TextBlock Text="{DynamicResource Dashboard_GreetingSuffix}"
-                                   FontSize="13" Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                   FontSize="13" Foreground="{DynamicResource Skin.HeroSubForegroundBrush}"
                                    Margin="0,2,0,0" />
                     </StackPanel>
                     <Button x:Name="RandomPickBtn" Grid.Column="1"
@@ -56,70 +60,16 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" x:Name="StatCard0" CornerRadius="10" Padding="12,10" Margin="0,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#7C4DFF" Offset="0"/>
-                            <GradientStop Color="#B388FF" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_TotalMovies}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="TotalMoviesText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="1" x:Name="StatCard1" CornerRadius="10" Padding="12,10" Margin="8,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#4CAF50" Offset="0"/>
-                            <GradientStop Color="#81C784" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_MonthWatched}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="MonthWatchedText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="2" x:Name="StatCard2" CornerRadius="10" Padding="12,10" Margin="8,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF9800" Offset="0"/>
-                            <GradientStop Color="#FFB74D" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_TotalHours}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="TotalHoursText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="3" x:Name="StatCard3" CornerRadius="10" Padding="12,10" Margin="8,0,8,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#E91E63" Offset="0"/>
-                            <GradientStop Color="#F06292" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_AvgRating}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="AvgRatingText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="4" x:Name="StatCard4" CornerRadius="10" Padding="12,10" Margin="8,0,0,0">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#00BCD4" Offset="0"/>
-                            <GradientStop Color="#4DD0E1" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_Favorites}" FontSize="10" Foreground="#FFFFFFCC" />
-                        <TextBlock x:Name="FavoritesText" Text="0" FontSize="26" FontWeight="Bold" Foreground="White" />
-                    </StackPanel>
-                </Border>
+                <controls:StatCard Grid.Column="0" x:Name="StatCard0" Margin="0,0,8,0"
+                                   Label="{DynamicResource Dashboard_TotalMovies}" />
+                <controls:StatCard Grid.Column="1" x:Name="StatCard1" Margin="8,0,8,0"
+                                   Label="{DynamicResource Dashboard_MonthWatched}" />
+                <controls:StatCard Grid.Column="2" x:Name="StatCard2" Margin="8,0,8,0"
+                                   Label="{DynamicResource Dashboard_TotalHours}" />
+                <controls:StatCard Grid.Column="3" x:Name="StatCard3" Margin="8,0,8,0"
+                                   Label="{DynamicResource Dashboard_AvgRating}" />
+                <controls:StatCard Grid.Column="4" x:Name="StatCard4" Margin="8,0,0,0"
+                                   Label="{DynamicResource Dashboard_Favorites}" />
             </Grid>
 
             <!-- 继续观看 + 最近添加：同一行（左 继续观看 / 右 最近添加） -->
@@ -130,10 +80,12 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- 左列：继续观看 -->
-                <Border Grid.Column="0" x:Name="ContinueWatchingPanel" CornerRadius="10" Padding="12,10" Margin="0,0,8,0"
-                        Background="{DynamicResource MaterialDesignCardBackground}" Visibility="Collapsed">
+                <Border Grid.Column="0" x:Name="ContinueWatchingPanel" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,10" Margin="0,0,8,0"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        Effect="{DynamicResource Skin.CardShadow}"
+                        Background="{DynamicResource Skin.CardBackgroundBrush}" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Dashboard_ContinueWatching}" FontSize="15" FontWeight="SemiBold"
+                        <TextBlock Text="{DynamicResource Dashboard_ContinueWatching}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                    Margin="4,0,0,6" Foreground="{DynamicResource MaterialDesignBody}" />
                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                             <ItemsControl x:Name="ContinueWatchingList">
@@ -184,7 +136,7 @@
 
                 <!-- 右列：最近添加 -->
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                    <TextBlock Text="{DynamicResource Dashboard_RecentlyAdded}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_RecentlyAdded}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,4" Foreground="{DynamicResource MaterialDesignBody}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                         <ItemsControl x:Name="RecentAddedList">
@@ -226,17 +178,19 @@
 
                 <!-- 左列：类型分布 -->
                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                    <TextBlock Text="{DynamicResource Dashboard_GenreDistribution}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_GenreDistribution}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,6" Foreground="{DynamicResource MaterialDesignBody}" />
-                    <Border CornerRadius="8" Padding="12,10"
-                            Background="{DynamicResource MaterialDesignCardBackground}">
+                    <Border CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,10"
+                            BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                            Effect="{DynamicResource Skin.CardShadow}"
+                            Background="{DynamicResource Skin.CardBackgroundBrush}">
                         <StackPanel x:Name="GenreChartPanel" />
                     </Border>
                 </StackPanel>
 
                 <!-- 右列：最近观看 -->
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                    <TextBlock Text="{DynamicResource Dashboard_RecentlyWatched}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_RecentlyWatched}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,4" Foreground="{DynamicResource MaterialDesignBody}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                         <ItemsControl x:Name="RecentWatchedList">
@@ -270,10 +224,12 @@
             </Grid>
 
             <!-- 即将上映·你的想看（全宽，默认折叠；有数据时才出现，不增加常态页面高度/滚动条） -->
-            <Border x:Name="UpcomingReminderPanel" CornerRadius="10" Padding="12,10" Margin="0,0,0,8"
-                    Background="{DynamicResource MaterialDesignCardBackground}" Visibility="Collapsed">
+            <Border x:Name="UpcomingReminderPanel" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,10" Margin="0,0,0,8"
+                    BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                    Effect="{DynamicResource Skin.CardShadow}"
+                    Background="{DynamicResource Skin.CardBackgroundBrush}" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource Dashboard_UpcomingReminder}" FontSize="15" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Dashboard_UpcomingReminder}" FontSize="15" FontWeight="SemiBold" FontFamily="{DynamicResource Skin.DisplayFontFamily}"
                                Margin="4,0,0,6" Foreground="{DynamicResource MaterialDesignBody}" />
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Height="150">
                         <ItemsControl x:Name="UpcomingReminderList">

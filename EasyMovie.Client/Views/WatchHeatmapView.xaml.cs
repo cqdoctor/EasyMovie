@@ -196,38 +196,23 @@ public partial class WatchHeatmapView : UserControl
     private void BuildStatsCards(int totalMovies, int totalDays, int maxPerDay, int longestStreak)
     {
         StatsPanel.Children.Clear();
-        AddStatCard(L("Heatmap_TotalMovies"), string.Format(L("Heatmap_WatchedCount"), totalMovies), "#7C4DFF", "#B388FF");
-        AddStatCard(L("Heatmap_WatchedDays"), string.Format(L("Heatmap_DayCount"), totalDays), "#00BFA5", "#64FFDA");
-        AddStatCard(L("Heatmap_MaxPerDay"), string.Format(L("Heatmap_WatchedCount"), maxPerDay), "#FF6D00", "#FFD180");
-        AddStatCard(L("Heatmap_LongestStreak"), string.Format(L("Heatmap_DayCount"), longestStreak), "#D500F9", "#EA80FC");
+        // 统一中性统计卡：换肤/明暗都跟随主题，不再四张四个高饱和渐变
+        AddStatCard(L("Heatmap_TotalMovies"), string.Format(L("Heatmap_WatchedCount"), totalMovies));
+        AddStatCard(L("Heatmap_WatchedDays"), string.Format(L("Heatmap_DayCount"), totalDays));
+        AddStatCard(L("Heatmap_MaxPerDay"), string.Format(L("Heatmap_WatchedCount"), maxPerDay));
+        AddStatCard(L("Heatmap_LongestStreak"), string.Format(L("Heatmap_DayCount"), longestStreak));
     }
 
-    private void AddStatCard(string label, string value, string color1, string color2)
+    private void AddStatCard(string label, string value)
     {
-        var border = new Border
+        StatsPanel.Children.Add(new EasyMovie.Client.Controls.StatCard
         {
-            CornerRadius = new CornerRadius(12),
-            Width = 155,
-            Padding = new Thickness(16, 14, 16, 14),
-            Margin = new Thickness(0, 0, 10, 10),
-            Background = new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString(color1)!,
-                (Color)ColorConverter.ConvertFromString(color2)!,
-                new Point(0, 0), new Point(1, 1)),
-        };
-        var sp = new StackPanel();
-        sp.Children.Add(new TextBlock
-        {
-            Text = label, FontSize = 11,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFFFFFCC")!)
+            Label = label,
+            Value = value,
+            Width = 160,
+            ValueFontSize = 20,
+            Margin = new Thickness(0, 0, 10, 10)
         });
-        sp.Children.Add(new TextBlock
-        {
-            Text = value, FontSize = 18, FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White
-        });
-        border.Child = sp;
-        StatsPanel.Children.Add(border);
     }
 
     private void BuildHeatmapCells(DateTime start, DateTime end,

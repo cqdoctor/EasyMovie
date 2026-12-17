@@ -36,19 +36,22 @@
                 <Setter Property="Padding" Value="0,2,0,0" />
                 <Setter Property="materialDesign:ExpanderAssist.HorizontalHeaderPadding" Value="0,4,0,4" />
             </Style>
-            <Style TargetType="DataGridRow">
+            <Style TargetType="DataGridRow" BasedOn="{StaticResource MaterialDesignDataGridRow}">
                 <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}" />
-                <Setter Property="Background" Value="#01FFFFFF" />
+                <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="#0A000000" />
+                        <Setter Property="Background" Value="{DynamicResource Skin.RowHoverBrush}" />
                     </Trigger>
                     <Trigger Property="IsSelected" Value="True">
                         <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}" />
-                        <Setter Property="Background" Value="#1A000000" />
+                        <Setter Property="Background" Value="{DynamicResource Skin.RowSelectedBrush}" />
                     </Trigger>
                 </Style.Triggers>
+            </Style>
+            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource MaterialDesignDataGridColumnHeader}">
+                <Setter Property="Background" Value="{DynamicResource Skin.CardBackgroundBrush}" />
             </Style>
         </Grid.Resources>
         <Grid.RowDefinitions>
@@ -151,8 +154,9 @@
 
         <!-- 搜索 & 筛选栏 -->
         <Border Grid.Row="1"
-                Background="{DynamicResource MaterialDesignCardBackground}"
-                CornerRadius="8" Padding="0,4,0,2" Margin="0,0,0,4">
+                Background="{DynamicResource Skin.CardBackgroundBrush}"
+                BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="0,4,0,2" Margin="0,0,0,4">
             <StackPanel>
                 <!-- 第一行：搜索 + 基本筛选 + 视图切换 -->
                 <Grid VerticalAlignment="Center">
@@ -347,8 +351,14 @@
             </StackPanel>
         </Border>
 
-        <!-- 电影列表 / 卡片视图 -->
-        <Grid Grid.Row="2" Opacity="0.92">
+        <!-- 电影列表 / 卡片视图：外层套皮肤卡片（圆角/描边/阴影），列表底色走卡片令牌 -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource Skin.CardBackgroundBrush}"
+                BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource Skin.CardCornerRadius}"
+                Effect="{DynamicResource Skin.CardShadow}"
+                Padding="8">
+            <Grid>
             <!-- 列表视图 -->
             <DataGrid x:Name="MovieDataGrid"
                       Visibility="Visible"
@@ -369,7 +379,7 @@
                       PreviewMouseLeftButtonDown="MovieDataGrid_PreviewMouseLeftButtonDown"
                       SelectionChanged="MovieDataGrid_SelectionChanged"
                       Style="{StaticResource MaterialDesignDataGrid}" GridLinesVisibility="None"
-                      Background="{DynamicResource MaterialDesignBackground}"
+                      Background="{DynamicResource Skin.CardBackgroundBrush}"
                       HeadersVisibility="Column"
                       BorderThickness="0"
                       ClipToBounds="True"
@@ -434,12 +444,12 @@
                                                         <Setter Property="Template">
                                                             <Setter.Value>
                                                                 <ControlTemplate TargetType="ToolTip">
-                                                                    <Border Background="#B0303030"
+                                                                    <Border Background="{DynamicResource MaterialDesign.Brush.ToolTip.Background}"
                                                                             CornerRadius="4"
                                                                             Padding="8,4"
                                                                             IsHitTestVisible="False">
                                                                         <TextBlock Text="{TemplateBinding Content}"
-                                                                                   Foreground="#DDFFFFFF"
+                                                                                   Foreground="{DynamicResource MaterialDesign.Brush.Background}"
                                                                                    FontSize="12"
                                                                                    IsHitTestVisible="False" />
                                                                     </Border>
@@ -492,11 +502,29 @@
                     <Style TargetType="ListBoxItem">
                         <Setter Property="Padding" Value="0" />
                         <Setter Property="Margin" Value="8" />
-                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <ContentPresenter />
+                                    <Border Background="{TemplateBinding Background}"
+                                            CornerRadius="{DynamicResource Skin.CardCornerRadius}"
+                                            ClipToBounds="True">
+                                        <Grid>
+                                            <ContentPresenter />
+                                            <!-- 卡片自带不透明底色，行色改为覆盖层才看得见 -->
+                                            <Border x:Name="StateOverlay" Background="Transparent"
+                                                    CornerRadius="{DynamicResource Skin.CardCornerRadius}"
+                                                    IsHitTestVisible="False" />
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="StateOverlay" Property="Background" Value="{DynamicResource Skin.RowHoverBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="StateOverlay" Property="Background" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Setter.Value>
                         </Setter>
@@ -507,7 +535,7 @@
                         <materialDesign:Card Width="220" Height="380" Cursor="Hand">
                             <StackPanel>
                                 <!-- 封面 -->
-                                <Border Height="240" CornerRadius="4,4,0,0" ClipToBounds="True" Background="Gray">
+                                <Border Height="240" CornerRadius="4,4,0,0" ClipToBounds="True" Background="{DynamicResource MaterialDesignDivider}">
                                     <Grid>
                                         <Image Stretch="UniformToFill" VerticalAlignment="Center"
                                                RenderOptions.BitmapScalingMode="LowQuality"
@@ -525,14 +553,14 @@
                                 <StackPanel Margin="10,8,10,8">
                                     <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" TextTrimming="CharacterEllipsis" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <TextBlock Text="{Binding Year}" FontSize="12" Foreground="#757575" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Year}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" Margin="0,0,8,0" />
                                         <TextBlock Text="{Binding Rating, StringFormat='⭐{0}'}" FontSize="12" Foreground="Goldenrod"
                                                    Visibility="{Binding Rating, Converter={StaticResource NullToCollapsedConverter}}" />
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Director, StringFormat='🎬 {0}'}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="#757575" Margin="0,2,0,0"
+                                    <TextBlock Text="{Binding Director, StringFormat='🎬 {0}'}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MaterialDesignHintForeground}" Margin="0,2,0,0"
                                                Visibility="{Binding Director, Converter={StaticResource NullToCollapsedConverter}}" />
                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                        <Border CornerRadius="4" Padding="6,2,6,2" Margin="0,0,4,0" Background="#7986CB"
+                                        <Border CornerRadius="4" Padding="6,2,6,2" Margin="0,0,4,0" Background="{DynamicResource MaterialDesign.Brush.Secondary}"
                                                 Visibility="{Binding Category, Converter={StaticResource NullToCollapsedConverter}}">
                                             <TextBlock Text="{Binding Category.Name}" FontSize="10" Foreground="White" />
                                         </Border>
@@ -573,11 +601,12 @@
                         <Setter Property="Padding" Value="0" />
                         <Setter Property="Margin" Value="4" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Border x:Name="ItemBorder"
-                                            Background="Transparent"
+                                            Background="{TemplateBinding Background}"
                                             CornerRadius="8"
                                             Padding="0">
                                         <ContentPresenter />
@@ -587,7 +616,7 @@
                                             <Setter TargetName="ItemBorder" Property="Opacity" Value="0.85" />
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource PrimaryHueMidBrush}" />
+                                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Skin.ValueBrush}" />
                                             <Setter TargetName="ItemBorder" Property="BorderThickness" Value="3" />
                                             <Setter TargetName="ItemBorder" Property="CornerRadius" Value="8" />
                                         </Trigger>
@@ -661,12 +690,14 @@
                           VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="CollectionPanel" Margin="0,0,0,16" />
             </ScrollViewer>
-        </Grid>
+            </Grid>
+        </Border>
 
         <!-- 批量操作面板 -->
         <Border x:Name="BatchEditPanel" Grid.Row="3" Visibility="Collapsed"
-                Background="{DynamicResource MaterialDesignCardBackground}"
-                CornerRadius="8" Padding="12,8" Margin="0,8,0,0">
+                Background="{DynamicResource Skin.CardBackgroundBrush}"
+                BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="12,8" Margin="0,8,0,0">
             <StackPanel>
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

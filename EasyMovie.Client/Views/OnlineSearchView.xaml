@@ -44,12 +44,21 @@
                        Foreground="{DynamicResource MaterialDesignHintForeground}" />
         </Grid>
 
-        <Border Grid.Row="2" Background="{DynamicResource MaterialDesignCardBackground}"
-                CornerRadius="8" Padding="8">
+        <Border Grid.Row="2" Background="{DynamicResource Skin.CardBackgroundBrush}"
+                BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="8">
             <Grid>
                 <ListBox x:Name="ResultListBox"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          Style="{StaticResource MaterialDesignListBox}">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource MaterialDesignListBoxItem}">
+                            <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
+                            <Setter Property="materialDesign:ListBoxItemAssist.HoverBackground" Value="{DynamicResource Skin.RowHoverBrush}" />
+                            <Setter Property="materialDesign:ListBoxItemAssist.SelectedFocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                            <Setter Property="materialDesign:ListBoxItemAssist.SelectedUnfocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Border Padding="12" Margin="0,2">
@@ -61,7 +70,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Border Grid.Column="0" Width="56" Height="80"
                                             CornerRadius="4" ClipToBounds="True"
-                                            Background="{DynamicResource MaterialDesignDarkBackground}">
+                                            Background="{DynamicResource MaterialDesignDivider}">
                                         <Image Source="{Binding PosterUrl}" Stretch="UniformToFill"
                                                RenderOptions.BitmapScalingMode="HighQuality" />
                                     </Border>

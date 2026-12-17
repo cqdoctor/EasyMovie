@@ -15,6 +15,7 @@ using EasyMovie.Data;
 using EasyMovie.Data.Repositories;
 using EasyMovie.Tools.ImportExport;
 using EasyMovie.Tools.MovieApi;
+using EasyMovie.Client.Themes;
 using EasyMovie.Client.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -53,21 +54,19 @@ public partial class SettingsView : UserControl
     {
         if (sender is Button btn && btn.Tag is string skinName)
         {
-            AppSettings.SkinName = skinName;
-            App.LoadSkin(skinName);
+            var canonical = SkinCatalog.Get(skinName).Name;
+            AppSettings.SkinName = canonical;
+            App.LoadSkin(canonical);
             UpdateSkinStyles();
         }
     }
 
+    /// <summary>皮肤选中态由数据模型驱动，新增皮肤只需在 SkinCatalog.All 加一行。</summary>
     private void UpdateSkinStyles()
     {
-        var skin = AppSettings.SkinName;
-        if (string.IsNullOrEmpty(skin)) skin = App.IsDarkTheme ? "Dark" : "Light";
-        SkinDarkBtn.Opacity = skin == "Dark" ? 1.0 : 0.5;
-        SkinOceanBtn.Opacity = skin == "Ocean" ? 1.0 : 0.5;
-        SkinForestBtn.Opacity = skin == "Forest" ? 1.0 : 0.5;
-        SkinSunsetBtn.Opacity = skin == "Sunset" ? 1.0 : 0.5;
-        SkinLightBtn.Opacity = skin == "Light" ? 1.0 : 0.5;
+        var current = SkinCatalog.Get(AppSettings.SkinName).Name;
+        foreach (var skin in SkinCatalog.All)
+            skin.IsSelected = skin.Name == current;
     }
 
     private void ZhLang_Click(object sender, RoutedEventArgs e)
@@ -87,6 +86,9 @@ public partial class SettingsView : UserControl
         var lang = LanguageManager.CurrentLanguage;
         ZhLangBtn.Opacity = lang == "zh-CN" ? 1.0 : 0.5;
         EnLangBtn.Opacity = lang == "en-US" ? 1.0 : 0.5;
+        // 色板文案走 LocalizeConverter，语言切换不会自动重算绑定；重建一次条目即可刷新。
+        SkinItems.ItemsSource = null;
+        SkinItems.ItemsSource = SkinCatalog.All;
     }
 
     private void SaveNetwork_Click(object sender, RoutedEventArgs e)

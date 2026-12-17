@@ -4,39 +4,68 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:themes="clr-namespace:EasyMovie.Client.Themes"
              mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="700">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Margin="0,0,0,24">
             <StackPanel>
-                <TextBlock Text="{DynamicResource Settings_Title}" FontSize="24" FontWeight="Bold" Margin="0,0,0,12" />
+                <TextBlock Text="{DynamicResource Settings_Title}" FontSize="24" FontWeight="Bold"
+                           FontFamily="{DynamicResource Skin.DisplayFontFamily}" Margin="0,0,0,12" />
 
-                <!-- 外观 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
-                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Appearance}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
-                        <WrapPanel Grid.Row="1">
-                            <Button x:Name="SkinDarkBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Dark" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinDark}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                            <Button x:Name="SkinOceanBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Ocean" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#4FC3F7" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinOcean}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                            <Button x:Name="SkinForestBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Forest" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#81C784" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinForest}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                            <Button x:Name="SkinSunsetBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Sunset" Width="100" Height="70" Margin="0,0,12,12">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#FFB74D" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinSunset}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                            <Button x:Name="SkinLightBtn" Style="{StaticResource MaterialDesignRaisedButton}" Click="Skin_Click" Tag="Light" Width="100" Height="70" Margin="0,0,0,6">
-                                <Button.ContentTemplate><DataTemplate><StackPanel><Border Width="28" Height="28" CornerRadius="14" Background="#7C4DFF" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Settings_SkinLight}" Margin="0,4,0,0" HorizontalAlignment="Center"/></StackPanel></DataTemplate></Button.ContentTemplate>
-                            </Button>
-                        </WrapPanel>
-                    </Grid>
+                <!-- 外观：三套固定浅色皮肤（已移除明暗入口） -->
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Settings_Appearance}" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+
+                        <!-- 皮肤色板：数据来自 SkinCatalog.All，新增皮肤不必改这里 -->
+                        <TextBlock Text="{DynamicResource Settings_SkinPalette}" FontSize="13" Margin="0,0,0,6"/>
+                        <ItemsControl x:Name="SkinItems" ItemsSource="{Binding Source={x:Static themes:SkinCatalog.All}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type themes:SkinDescriptor}">
+                                    <Button Click="Skin_Click" Tag="{Binding Name}" Width="108" Height="78" Margin="0,0,12,4"
+                                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                                            Style="{StaticResource MaterialDesignRaisedButton}">
+                                        <Grid>
+                                            <StackPanel>
+                                                <Border Width="30" Height="30" CornerRadius="15" HorizontalAlignment="Center"
+                                                        Background="{Binding SwatchBrush}" />
+                                                <TextBlock Text="{Binding DisplayKey, Converter={StaticResource LocalizeConverter}}"
+                                                           Margin="0,6,0,0" HorizontalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesignBody}" />
+                                                            <Setter Property="FontWeight" Value="Normal" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <!-- 明确的选中标记：不再靠 Opacity 0.5 暗示 -->
+                                            <materialDesign:PackIcon Kind="CheckCircle" Width="16" Height="16"
+                                                                     HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                                     Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                                     Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </Border>
 
                 <!-- 语言设置 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Language}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
@@ -51,7 +80,7 @@
                 </Border>
 
                 <!-- TMDB Key -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Network}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1">
@@ -60,7 +89,7 @@
                                 <TextBox x:Name="TmdbKeyBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_TmdbHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
                                 <Button x:Name="TmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="TmdbHelp_Click" ToolTip="{DynamicResource Settings_TmdbHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border x:Name="TmdbHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                            <Border x:Name="TmdbHelpPanel" Background="{DynamicResource Skin.RowHoverBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
                                     <Run Text="{DynamicResource Settings_TmdbHelpTitle}" FontWeight="Bold"/><LineBreak/>
                                     <Run Text="{DynamicResource Settings_TmdbHelp1}"/><LineBreak/>
@@ -84,7 +113,7 @@
                                 <TextBox x:Name="DoubanCookieBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_CookieHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
                                 <Button x:Name="DoubanHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="DoubanHelp_Click" ToolTip="{DynamicResource Settings_DoubanHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border x:Name="DoubanHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                            <Border x:Name="DoubanHelpPanel" Background="{DynamicResource Skin.RowHoverBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Visible">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
                                         <Run Text="{DynamicResource Settings_DoubanHelpTitle}" FontWeight="Bold"/><LineBreak/>
@@ -112,7 +141,7 @@
                                 <TextBox x:Name="OmdbKeyBox" materialDesign:HintAssist.Hint="{DynamicResource Settings_OmdbHint}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Width="340" Margin="0,0,6,0"/>
                                 <Button x:Name="OmdbHelpBtn" Content="?" Style="{StaticResource MaterialDesignFlatButton}" FontWeight="Bold" Width="28" Height="28" Click="OmdbHelp_Click" ToolTip="{DynamicResource Settings_OmdbHelpTip}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border x:Name="OmdbHelpPanel" Background="{DynamicResource MaterialDesignBackground}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                            <Border x:Name="OmdbHelpPanel" Background="{DynamicResource Skin.RowHoverBrush}" CornerRadius="4" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MaterialDesignBody}">
                                     <Run Text="{DynamicResource Settings_OmdbHelpTitle}" FontWeight="Bold"/><LineBreak/>
                                     <Run Text="{DynamicResource Settings_OmdbHelp1}"/><LineBreak/>
@@ -156,7 +185,7 @@
                 </Border>
 
                 <!-- AI 设置 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_AI}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1">
@@ -195,7 +224,7 @@
                 </Border>
 
                 <!-- 数据管理 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -262,6 +291,14 @@
                                  ScrollViewer.CanContentScroll="False"
                                  PreviewMouseWheel="BackupHistoryList_PreviewMouseWheel"
                                  materialDesign:ListBoxItemAssist.ShowSelection="False" Margin="0,0,0,0">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource MaterialDesignListBoxItem}">
+                                    <Setter Property="Background" Value="{DynamicResource Skin.RowBackgroundBrush}" />
+                                    <Setter Property="materialDesign:ListBoxItemAssist.HoverBackground" Value="{DynamicResource Skin.RowHoverBrush}" />
+                                    <Setter Property="materialDesign:ListBoxItemAssist.SelectedFocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                                    <Setter Property="materialDesign:ListBoxItemAssist.SelectedUnfocusedBackground" Value="{DynamicResource Skin.RowSelectedBrush}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,2">
@@ -283,7 +320,7 @@
                 </Border>
 
                 <!-- 离线元数据缓存（豆瓣预种子） -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Settings_SeedTitle}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
                         <TextBlock Text="{DynamicResource Settings_SeedDesc}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -303,7 +340,7 @@
                 </Border>
 
                 <!-- 慢慢补全 2020+ 元数据（豆瓣·慢速防封） -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Settings_BackfillTitle}" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
                         <TextBlock Text="{DynamicResource Settings_BackfillDesc}" FontSize="12" Foreground="{DynamicResource MaterialDesignHintForeground}" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -318,7 +355,7 @@
                 </Border>
 
                 <!-- 分类与标签 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource CatTag_Title}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
@@ -332,7 +369,7 @@
                 </Border>
 
                 <!-- 文件夹监控 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -365,7 +402,7 @@
                 </Border>
 
                 <!-- 工具 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Tools}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
@@ -377,7 +414,7 @@
                 </Border>
 
                 <!-- 快捷键设置 -->
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16" Margin="0,0,0,10">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16" Margin="0,0,0,10">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Shortcuts}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
@@ -391,7 +428,7 @@
                     </Grid>
                 </Border>
 
-                <Border Background="{DynamicResource MaterialDesignCardBackground}" CornerRadius="8" Padding="16">
+                <Border Background="{DynamicResource Skin.CardBackgroundBrush}" BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="16">
                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="{DynamicResource Settings_About}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Grid.Row="1">

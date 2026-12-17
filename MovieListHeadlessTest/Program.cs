@@ -318,6 +318,7 @@ internal static class Program
         app.Resources["BoolToVisibilityConverter"] = new BoolToVisibilityConverter();
         app.Resources["InverseBoolConverter"] = new InverseBoolConverter();
         app.Resources["PlayButtonToolTipConverter"] = new PlayButtonToolTipConverter();
+        app.Resources["LocalizeConverter"] = new LocalizeConverter();
     }
 
     private static void Merge(Application app, string packUri)

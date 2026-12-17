@@ -197,10 +197,6 @@
 
     <!-- SettingsView -->
     <sys:String x:Key="Settings_Title">⚙️ 系统设置</sys:String>
-    <sys:String x:Key="Settings_Theme">🎨 主题</sys:String>
-    <sys:String x:Key="Settings_ThemeSystem">随系统</sys:String>
-    <sys:String x:Key="Settings_ThemeDark">深色</sys:String>
-    <sys:String x:Key="Settings_ThemeLight">浅色</sys:String>
     <sys:String x:Key="Settings_Language">🌐 语言</sys:String>
     <sys:String x:Key="Settings_LangZh">中文</sys:String>
     <sys:String x:Key="Settings_LangEn">English</sys:String>
@@ -582,11 +578,10 @@
     <sys:String x:Key="Player_ResumeNo">从头开始</sys:String>
     <!-- 来自 SettingsView.xaml -->
     <sys:String x:Key="Settings_Appearance">外观</sys:String>
-    <sys:String x:Key="Settings_SkinDark">暗夜紫</sys:String>
-    <sys:String x:Key="Settings_SkinOcean">蓝海</sys:String>
-    <sys:String x:Key="Settings_SkinForest">森林</sys:String>
-    <sys:String x:Key="Settings_SkinSunset">日落</sys:String>
-    <sys:String x:Key="Settings_SkinLight">亮白</sys:String>
+    <sys:String x:Key="Settings_SkinGlass">A · 玻璃柔光</sys:String>
+    <sys:String x:Key="Settings_SkinBento">B · Bento 强调</sys:String>
+    <sys:String x:Key="Settings_SkinWarm">C · 暖白极简</sys:String>
+    <sys:String x:Key="Settings_SkinPalette">皮肤配色</sys:String>
     <sys:String x:Key="Settings_LangZhSub">简体中文</sys:String>
     <sys:String x:Key="Settings_TmdbHint">TMDB API Key（可选，免费申请）</sys:String>
     <sys:String x:Key="Settings_TmdbHelpTip">如何获取 TMDB API Key</sys:String>

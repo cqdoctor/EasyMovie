@@ -411,11 +411,11 @@ public partial class DashboardView : UserControl
         ContinueWatchingPanel.Visibility = snap.ContinueWatching.Count > 0
             ? Visibility.Visible : Visibility.Collapsed;
 
-        TotalMoviesText.Text = snap.TotalMovies.ToString();
-        MonthWatchedText.Text = snap.MonthWatched.ToString();
-        TotalHoursText.Text = (snap.TotalMinutes / 60.0).ToString("F1") + "h";
-        AvgRatingText.Text = snap.AvgRating.HasValue ? snap.AvgRating.Value.ToString("F1") : "-";
-        FavoritesText.Text = snap.Favorites.ToString();
+        StatCard0.Value = snap.TotalMovies.ToString();
+        StatCard1.Value = snap.MonthWatched.ToString();
+        StatCard2.Value = (snap.TotalMinutes / 60.0).ToString("F1") + "h";
+        StatCard3.Value = snap.AvgRating.HasValue ? snap.AvgRating.Value.ToString("F1") : "-";
+        StatCard4.Value = snap.Favorites.ToString();
 
         RenderGenreChart(snap.Genres, snap.Uncategorized);
 

@@ -3,14 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:converters="clr-namespace:EasyMovie.Client.Converters"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Material Design 主题 -->
-                <materialDesign:BundledTheme BaseTheme="Dark"
+                <!-- Material Design 主题：三套皮肤固定浅色，基底恒为 Light -->
+                <materialDesign:BundledTheme BaseTheme="Light"
                                              PrimaryColor="DeepPurple"
-                                             SecondaryColor="Lime" />
+                                             SecondaryColor="Blue" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
                 <!-- MDIX 5.x 兼容旧版样式键名 -->
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.ObsoleteStyles.xaml" />
@@ -22,6 +24,41 @@
                 <!-- 皮肤：公共样式模板（颜色通过 DynamicResource 引用皮肤刷子） -->
                 <ResourceDictionary Source="Themes/SkinBase.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- ============================================================
+                 皮肤令牌（默认值 = A 玻璃柔光）。
+                 必须是 Application.Resources 的直接条目：App.LoadSkin 在启动时
+                 （主窗口创建之前）按皮肤覆盖成对应色值，运行期换肤也能立即刷新。
+                 放在这里同时保证"万一换肤失败"时界面仍是浅色，不会掉到无背景的深底。
+                 ============================================================ -->
+            <SolidColorBrush x:Key="Skin.WindowBackdropBrush" Color="#F2F3F7" />
+            <SolidColorBrush x:Key="Skin.CardBackgroundBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="Skin.CardBorderBrush" Color="#8CFFFFFF" />
+            <CornerRadius x:Key="Skin.CardCornerRadius">18</CornerRadius>
+            <DropShadowEffect x:Key="Skin.CardShadow" Color="#5652A8" BlurRadius="28" ShadowDepth="4"
+                              Direction="270" Opacity="0.14" po:Freeze="True" />
+            <SolidColorBrush x:Key="Skin.SidebarBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="Skin.ContentBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="Skin.TitleBarBrush" Color="#CCFFFFFF" />
+            <SolidColorBrush x:Key="Skin.TitleBarTextBrush" Color="#2B2C40" />
+            <SolidColorBrush x:Key="Skin.StatusBarBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="Skin.TopAccentBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="Skin.HeroBackgroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Skin.HeroForegroundBrush" Color="#2B2C40" />
+            <SolidColorBrush x:Key="Skin.HeroSubForegroundBrush" Color="#7B7F98" />
+            <SolidColorBrush x:Key="Skin.ValueBrush" Color="#6C5CE7" />
+            <SolidColorBrush x:Key="Skin.TrackBrush" Color="#216C5CE7" />
+            <!-- 列表行三态（默认 = A 玻璃柔光：透明行 / 紫 8% 悬停 / 紫 15% 选中） -->
+            <SolidColorBrush x:Key="Skin.RowBackgroundBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="Skin.RowHoverBrush" Color="#146C5CE7" />
+            <SolidColorBrush x:Key="Skin.RowSelectedBrush" Color="#266C5CE7" />
+            <!-- 滚动条：9px 胶囊 thumb（默认 = A 主色半透明） -->
+            <SolidColorBrush x:Key="Skin.ScrollBarThumbBrush" Color="#736C5CE7" />
+            <SolidColorBrush x:Key="Skin.ScrollBarThumbHoverBrush" Color="#B36C5CE7" />
+            <sys:Double x:Key="Skin.ScrollBarWidth">9</sys:Double>
+            <FontFamily x:Key="Skin.DisplayFontFamily">Segoe UI, Microsoft YaHei UI, PingFang SC</FontFamily>
+            <sys:Double x:Key="Skin.StatValueFontSize">26</sys:Double>
+            <Thickness x:Key="Skin.ContentPadding">24</Thickness>
 
             <!-- 值转换器 -->
             <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
@@ -37,6 +74,7 @@
             <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
             <converters:InverseBoolConverter x:Key="InverseBoolConverter" />
             <converters:PlayButtonToolTipConverter x:Key="PlayButtonToolTipConverter" />
+            <converters:LocalizeConverter x:Key="LocalizeConverter" />
 
             <!-- 全局 TextBlock 跟随主题颜色 -->
             <Style TargetType="TextBlock">

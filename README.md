@@ -120,7 +120,12 @@ Download `EasyMovie-win-x64.zip` from [Releases](https://github.com/cqdoctor/Eas
 - Defaults cover search / add / delete / refresh / cycle view and the full player control set
 
 ### 🎨 UI & Experience
-- Light / dark / follow-system theme, several colour skins
+- Three switchable colour skins, all defined in `Themes/SkinCatalog.cs` — adding a skin needs no view changes:
+  - **A · Glass** — violet-blue glow, translucent cards, gradient stat values
+  - **B · Bento** — warm white, white rounded cards, electric blue / coral accents and a top accent bar
+  - **C · Warm** — warm minimal, sage / terracotta accents, serif headings, flat (shadowless) cards
+- List rows and scrollbars follow per-skin tokens (`RowBackground` / `RowHover` / `RowSelected`, `ScrollBarThumb` / `ScrollBarThumbHover` / `ScrollBarWidth`) instead of fixed hex, so a skin switch repaints tables and scrollbars too; chart series and tag palettes stay hardcoded on purpose, and `acceptance/theme-audit.js` fails if brand colours creep back into chrome
+- Title-bar identity colours come from the active skin, with automatic black/white contrast; the old title-bar and sidebar logo images were removed, so no stale brand asset is painted behind the chrome
 - **Bilingual UI (zh-CN / en-US)** — switching applies live, no restart
 - Collapsible navigation groups, Material Design dialogs instead of system message boxes
 - Failures are summarized in a localized message that points at `logs/crash.log` for the details
@@ -131,7 +136,7 @@ The UI is fully localized — no hardcoded strings in XAML or code-behind.
 
 | Piece | Where |
 |---|---|
-| Dictionaries | `EasyMovie.Client/Strings/Strings.zh-CN.xaml` / `Strings.en-US.xaml` (754 keys each, identical key sets) |
+| Dictionaries | `EasyMovie.Client/Strings/Strings.zh-CN.xaml` / `Strings.en-US.xaml` (749 keys each, identical key sets) |
 | Lookup | `{DynamicResource Key}` in XAML, `LanguageManager.GetString("Key")` in code |
 | Formatted text | Keys containing `{0}` are code-only and must be used through `string.Format` — referencing them from XAML throws `FormatException` |
 
@@ -139,7 +144,9 @@ Three guards keep it that way, because a missing key is silent by design (`Dynam
 
 1. `LanguageManager.GetString` degrades to the key name instead of throwing, so one bad entry cannot take the app down.
 2. `ValidateDictionary` instantiates every entry at startup and names any bad key in `logs/startup.log`.
-3. `MovieListHeadlessTest` instantiates both dictionaries entry by entry, then swaps the UI to `en-US` and walks the real control trees, failing on any Chinese left behind. `acceptance/i18n-audit.js` does the static half: it counts hardcoded Chinese and verifies every referenced key exists in both dictionaries (`exitCode=1` on any gap).
+3. `MovieListHeadlessTest` instantiates both dictionaries entry by entry, then swaps the UI to `en-US` and walks the real control trees, failing on any Chinese left behind. `acceptance/i18n-audit.js` does the static half: it counts hardcoded Chinese and verifies every referenced key exists in both dictionaries (`exitCode=1` on any gap). The visual half is `acceptance/theme-audit.js`: it flags brand colours hardcoded into UI chrome while exempting chart series and tag palettes.
+
+Local check flow (both audits must be clean): `node acceptance/i18n-audit.js && node acceptance/theme-audit.js`; the release workflow also runs theme-audit first.
 
 Adding a language means two things: copy a dictionary, and add the language to the switch in Settings.
 
@@ -216,6 +223,14 @@ dotnet publish EasyMovie.Client/EasyMovie.Client.csproj -c Release -r win-x64 --
 
 - .NET 10 SDK
 - Windows 10 / 11 (x64)
+
+### Local auto-sync (Windows)
+
+`scripts/local-sync/` keeps a development checkout pulling, building and relaunching automatically; it never runs `git push` and never edits business code. See [scripts/local-sync/README.md](scripts/local-sync/README.md) for the full flow. One-time install in PowerShell 7:
+
+```powershell
+irm https://raw.githubusercontent.com/cqdoctor/EasyMovie/trae/skin-three-a-b-c/scripts/local-sync/setup.ps1 | iex
+```
 
 ### Diagnostic switches
 

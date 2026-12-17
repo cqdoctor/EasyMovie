@@ -22,44 +22,46 @@ public static class AppSettings
 
     private static SettingsData _current = new();
 
+    /// <summary>
+    /// 明暗主题。三套皮肤（玻璃柔光 / Bento 强调 / 暖白极简）固定为浅色，
+    /// 因此这里恒返回浅色：历史配置里的深色/随系统在读取时归一到浅色并回写，
+    /// 界面上也不再提供明暗入口。
+    /// </summary>
     public static AppThemeMode Theme
     {
-        get => _current.Theme;
-        set { _current.Theme = value; Save(); }
+        get => AppThemeMode.Light;
+        set
+        {
+            if (_current.Theme == AppThemeMode.Light) return;
+            _current.Theme = AppThemeMode.Light;
+            Save();
+        }
     }
 
-    /// <summary>当前是否为深色主题（考虑系统主题）</summary>
-    public static bool IsDarkTheme => _current.Theme switch
+    /// <summary>当前是否为深色主题。皮肤固定浅色后恒为 false（保留给既有调用点）。</summary>
+    public static bool IsDarkTheme => false;
+
+    /// <summary>默认皮肤标识（A 玻璃柔光）。</summary>
+    public const string DefaultSkinName = "Glass";
+
+    /// <summary>把历史 SkinName 归一化为当前三套皮肤之一。
+    /// 旧版 6 个"皮肤"（含把明暗当皮肤的 Dark/Light）按观感最接近的原则映射：
+    /// 紫 / 蓝海 → Glass（柔和紫蓝柔光最接近）；森林 / 日落 → Warm（鼠尾草绿 / 陶土最接近暖白）；
+    /// 其余（Dark / Light / 空值 / 未知值）→ 默认 Glass。</summary>
+    public static string NormalizeSkinName(string? name) => name?.Trim().ToLowerInvariant() switch
     {
-        AppThemeMode.Dark => true,
-        AppThemeMode.Light => false,
-        _ => _systemThemeDetector()
+        "glass" or "a" => "Glass",
+        "bento" or "b" => "Bento",
+        "warm" or "c" => "Warm",
+        "purple" or "ocean" => "Glass",
+        "forest" or "sunset" => "Warm",
+        _ => DefaultSkinName
     };
-
-    /// <summary>
-    /// 系统主题（Theme=System 时）的深色判定委托。
-    /// 默认按夜间时间回退；Windows 客户端应在启动时通过 <see cref="SetSystemThemeDetector"/> 注入读取系统注册表的实现，
-    /// 从而实现"跟随 Windows 深浅色"。
-    /// </summary>
-    private static Func<bool> _systemThemeDetector = IsNightTime;
-
-    /// <summary>注入系统主题检测器（Windows 客户端注入真实系统主题读取；传 null 忽略）。</summary>
-    public static void SetSystemThemeDetector(Func<bool> detector)
-    {
-        if (detector != null) _systemThemeDetector = detector;
-    }
-
-    /// <summary>根据时间判断是否为夜间（18:00-06:00 为夜间，使用深色主题）。作为系统主题检测的默认回退。</summary>
-    public static bool IsNightTime()
-    {
-        var hour = DateTime.Now.Hour;
-        return hour >= 18 || hour < 6;
-    }
 
     public static string SkinName
     {
-        get => _current.SkinName;
-        set { _current.SkinName = value; Save(); }
+        get => NormalizeSkinName(_current.SkinName);
+        set { _current.SkinName = NormalizeSkinName(value); Save(); }
     }
 
     public static string? TmdbApiKey
@@ -265,6 +267,14 @@ public static class AppSettings
             {
                 var json = File.ReadAllText(SettingsPath);
                 _current = JsonSerializer.Deserialize<SettingsData>(json) ?? new();
+                // 旧版把 Dark / Light 写进 SkinName；只读时归一化会让设置页每次显示默认皮肤，
+                // 但配置文件里仍是旧值。这里一次性回写，完成真实迁移（皮肤与固定浅色一并归一）。
+                var normalized = NormalizeSkinName(_current.SkinName);
+                var needsSave = normalized != _current.SkinName || _current.Theme != AppThemeMode.Light;
+                _current.SkinName = normalized;
+                _current.Theme = AppThemeMode.Light;
+                if (needsSave)
+                    Save();
             }
         }
         catch (Exception ex)
@@ -309,8 +319,8 @@ public static class AppSettings
 
     private class SettingsData
     {
-        public AppThemeMode Theme { get; set; } = AppThemeMode.System;
-        public string SkinName { get; set; } = "";
+        public AppThemeMode Theme { get; set; } = AppThemeMode.Light;
+        public string SkinName { get; set; } = DefaultSkinName;
         public string? TmdbApiKey { get; set; }
         public string? HttpProxy { get; set; }
         public string? DoubanCookie { get; set; }

@@ -1,0 +1,37 @@
+<UserControl x:Class="EasyMovie.Client.Controls.StatCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="92" d:DesignWidth="155"
+             x:Name="Root">
+    <!-- 统一统计卡：皮肤决定卡底/圆角/阴影/数值字体与取色；换肤只需换令牌 -->
+    <Border CornerRadius="{DynamicResource Skin.CardCornerRadius}" Padding="14,12"
+            Background="{DynamicResource Skin.CardBackgroundBrush}"
+            BorderBrush="{DynamicResource Skin.CardBorderBrush}" BorderThickness="1"
+            Effect="{DynamicResource Skin.CardShadow}">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Label, ElementName=Root}" FontSize="11"
+                       Foreground="{DynamicResource MaterialDesignHintForeground}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Value, ElementName=Root}"
+                       FontSize="{Binding ValueFontSize, ElementName=Root}"
+                       FontFamily="{DynamicResource Skin.DisplayFontFamily}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource Skin.ValueBrush}"
+                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+            <TextBlock Text="{Binding Detail, ElementName=Root}" FontSize="11"
+                       Foreground="{DynamicResource MaterialDesignHintForeground}"
+                       Visibility="{Binding DetailVisibility, ElementName=Root}"
+                       TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+            <!-- 可选进度条：CompletionRate 用 -->
+            <Grid Margin="0,7,0,0" Height="5"
+                  Visibility="{Binding ProgressVisibility, ElementName=Root}">
+                <Border Background="{DynamicResource Skin.TrackBrush}" CornerRadius="3" />
+                <Border x:Name="ProgressFill" Background="{DynamicResource MaterialDesign.Brush.Primary}"
+                        CornerRadius="3" HorizontalAlignment="Left" Width="0" Height="5" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
