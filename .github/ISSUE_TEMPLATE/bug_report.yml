@@ -1,0 +1,44 @@
+name: 问题反馈 / Bug report
+description: 软件报错、显示异常、播放或元数据匹配有问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前可以先搜一下是否已有相同 Issue。
+        应用日志位于程序目录下的 `logs/`（崩溃详情见 `logs/crash.log`）。
+  - type: input
+    id: version
+    attributes:
+      label: EasyMovie 版本
+      placeholder: 例如 v1.1.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 系统版本
+      placeholder: 例如 Windows 11 23H2 x64
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你期望的结果是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 出现……
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图
+      description: 可直接粘贴 `logs/crash.log` 的相关片段，或拖入截图

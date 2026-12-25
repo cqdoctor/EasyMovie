@@ -1,31 +1,42 @@
-# 🎬 EasyMovie — Manage Your Movie Collection with Ease
+# 🎬 EasyMovie
 
-A Windows desktop movie collection manager built with WPF + Material Design + SQLite, with a VLC playback core, multi-source metadata matching, and a fully bilingual UI.
+> **A portable, open-source Windows movie library manager — no NAS, no Docker.** Scan your folders, auto-fetch metadata, browse a poster wall, and play right inside the app.
 
-English | [简体中文](README.zh-CN.md)
-
+[![Release](https://img.shields.io/github/v/release/cqdoctor/EasyMovie?label=Latest)](https://github.com/cqdoctor/EasyMovie/releases/latest)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 ![WPF](https://img.shields.io/badge/WPF-Material_Design_5.2-68217A)
 ![SQLite](https://img.shields.io/badge/SQLite-EF_Core_9-003B57?logo=sqlite)
 ![Player](https://img.shields.io/badge/Player-LibVLCSharp_3.9.3-orange)
 ![Tests](https://img.shields.io/badge/Tests-CI-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-green)
 
-## 📥 Download
-
-> Don't want to compile? Grab the portable build, unzip and run.
-
-| Platform | Download |
-|----------|----------|
-| Windows x64 | [![GitHub Release](https://img.shields.io/github/v/release/cqdoctor/EasyMovie?label=Latest)](https://github.com/cqdoctor/EasyMovie/releases/latest) |
-
-Download `EasyMovie-win-x64.zip` from [Releases](https://github.com/cqdoctor/EasyMovie/releases), unzip, and run `EasyMovie.Client.exe`. No installer — the playback core (`libvlc`) is bundled in the package.
-
-## 📸 Screenshot
+English | [简体中文](README.zh-CN.md)
 
 <p align="center">
   <img src="screenshot.png" alt="EasyMovie main window" width="85%" />
 </p>
+
+<!-- Record a 30–60s demo GIF to docs/demo.gif and replace the static screenshot above -->
+
+## 📥 Download (30-second setup)
+
+1. Grab `EasyMovie-win-x64.zip` from [Releases](https://github.com/cqdoctor/EasyMovie/releases/latest) (Windows 10/11 x64, ~160 MB, libvlc and the .NET runtime are bundled — no installer)
+2. Unzip and run `EasyMovie.Client.exe`
+3. Click **Import Folder**, pick your movie directory, and let it match metadata
+
+## ✨ Why EasyMovie
+
+| What you want | EasyMovie |
+|---|---|
+| Zero setup — no server, database or Docker | ✅ One portable zip |
+| Metadata that works for Chinese & Western titles | ✅ Douban / Maoyan / 1905 / Baidu Baike + TMDB / OMDb, six sources in a fallback chain with an offline cache first |
+| Manage and watch in one place | ✅ Built-in VLC: hardware decoding, subtitle/audio switching, A-B repeat, speed control, frame stepping |
+| Remember what you've watched | ✅ Watch calendar, GitHub-style heatmap, yearly stats, person-collaboration graph |
+| Find a movie without digging through folders | ✅ Poster wall, collections, pinyin search, reusable filter presets |
+| Own your data | ✅ Local SQLite, no account, no telemetry, CSV / JSON export |
+| Read and change the code | ✅ MIT, bilingual UI, 3 skins, 750+ automated tests |
+
+**Not for you if** you need multi-device streaming, TV shows, or automatic downloading/subscriptions — [Plex](https://www.plex.tv/), [Jellyfin](https://jellyfin.org/) and MoviePilot are better at that. EasyMovie does one thing: make a local Windows movie collection pleasant to use.
 
 ## ✨ Features
 

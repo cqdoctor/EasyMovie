@@ -1,31 +1,42 @@
-# 🎬 EasyMovie — 轻松管理你的电影收藏
+# 🎬 EasyMovie
 
-基于 WPF + Material Design + SQLite 的 Windows 桌面电影库管理工具，内置 VLC 播放核心、多源元数据匹配，界面中英双语。
+> **不装 NAS、不折腾 Docker，解压即用的 Windows 本地电影库** —— 扫描硬盘，自动刮削豆瓣等元数据，海报墙浏览，内置 VLC 播放。
 
-[English](README.md) | 简体中文
-
+[![Release](https://img.shields.io/github/v/release/cqdoctor/EasyMovie?label=Latest)](https://github.com/cqdoctor/EasyMovie/releases/latest)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 ![WPF](https://img.shields.io/badge/WPF-Material_Design_5.2-68217A)
 ![SQLite](https://img.shields.io/badge/SQLite-EF_Core_9-003B57?logo=sqlite)
 ![Player](https://img.shields.io/badge/Player-LibVLCSharp_3.9.3-orange)
 ![Tests](https://img.shields.io/badge/Tests-CI-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-green)
 
-## 📥 快速下载
-
-> 不想编译？直接下载便携版，解压即用。
-
-| 平台 | 下载 |
-|------|------|
-| Windows x64 | [![GitHub Release](https://img.shields.io/github/v/release/cqdoctor/EasyMovie?label=Latest)](https://github.com/cqdoctor/EasyMovie/releases/latest) |
-
-前往 [Releases](https://github.com/cqdoctor/EasyMovie/releases) 下载 `EasyMovie-win-x64.zip`，解压后运行 `EasyMovie.Client.exe`。免安装，播放内核 `libvlc` 已随包（若下载的是自包含版本，则连 .NET 运行时也不用另装）。
-
-## 📸 界面截图
+简体中文 | [English](README.md)
 
 <p align="center">
   <img src="screenshot.png" alt="EasyMovie 主界面" width="85%" />
 </p>
+
+<!-- 录制 30–60 秒演示 GIF 后放在 docs/demo.gif，并替换上面这张静态截图 -->
+
+## 📥 下载（30 秒上手）
+
+1. 前往 [Releases](https://github.com/cqdoctor/EasyMovie/releases/latest) 下载 `EasyMovie-win-x64.zip`（Windows 10/11 x64，约 160MB，已内置 libvlc 与 .NET 运行时，免安装）
+2. 解压，双击 `EasyMovie.Client.exe`
+3. 点「导入文件夹」，选中你的电影目录，等待自动匹配元数据
+
+## ✨ 为什么选 EasyMovie
+
+| 你想要的 | EasyMovie |
+|---|---|
+| 解压即用，不装服务端 / 数据库 / Docker | ✅ 单个 zip，便携版 |
+| 国内电影信息齐全 | ✅ 豆瓣 / 猫眼 / 1905 / 百度百科 + TMDB / OMDb，六源链式匹配，离线缓存优先 |
+| 管完还能直接看 | ✅ 内置 VLC：硬解、字幕音轨切换、A-B 循环、倍速、逐帧 |
+| 记得住看过什么 | ✅ 观影日历、GitHub 风格热力图、年度统计、影人协作关系图 |
+| 找片不靠翻文件夹 | ✅ 海报墙 / 合集 / 拼音搜索 / 可保存的高级筛选 |
+| 数据在自己手里 | ✅ 本地 SQLite，无账号、无遥测，CSV / JSON 随时导出 |
+| 想改想审 | ✅ MIT 开源，中英双语，三套皮肤，750+ 自动化测试 |
+
+**它不适合谁**：需要手机 / 电视多端远程播放、管理电视剧、自动订阅下载的用户——这些场景 [Plex](https://www.plex.tv/)、[Jellyfin](https://jellyfin.org/) 更合适。EasyMovie 只做一件事：让 Windows 本地片库变得好用。
 
 ## ✨ 功能特性
 
